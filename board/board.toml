@@ -1,0 +1,827 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# Board parameters of the OnePlus 13 (dodge). Every value names where it comes from:
+#   oneplus  OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750 at d50b305f7da9, the phone's own device tree
+#   fdt      lihenggui/UniXNU_dodge_SM8750 at cbb24e273a8f, hardware/*.json: the running device tree and GPT of a 24 GB + 1 TB PJZ110
+#   nixos    nixos-android-devices/nixos-android-devices at 865fb12ddfb0: mainline Linux running on a PJZ110
+#   linux    mainline sm8750.dtsi and pmk8550.dtsi: facts of the SoC and its PMICs
+#   omarchy  omamobile/omamobile at d21425d415d6: Linux started by the phone's own bootloader (CPH2653)
+#   package  the full update package PJZ110_16.0.9.402(CN01), pins/vendor-firmware.lock.toml
+#   hackios  wuxianlin/hakios_devices_dodge at a13be6fe2f: read on a PJZ110
+#   image    not hardware: fixed by the macOS system image every board shares
+# "Not set" marks a field no source gives for this phone.
+
+# image: the project's repository, which also names its directory on the installed system, and the product's Chinese name.
+[project]
+name = "oneplus13-macos"
+product_zh = "一加 13"
+
+# image: Mac17,11 identity.
+[payload.adt]
+chip_id = "6050"
+unique_chip_id = "required"
+packed_data_ramdisk = true
+
+# image
+[adt.root.string]
+model = "Mac17,11"
+target-type = "K114c"
+target-sub-type = "K114cAP"
+compatible = "K114cAP"
+
+# image: the two UUIDs are image/build_volumes.py's Preboot volume and volume group.
+[adt.chosen.string]
+osenvironment = "main"
+crypto-hash-method = "sha2-384"
+owner-preboot-uuid = "0BAB6062-B9B4-4F63-BA6D-B774C1509568"
+boot-uuid = "8748FE31-7E7F-4BFA-A7E2-7A4F5E14D0F6"
+
+# image
+[adt.chosen.u32]
+board-id = 4
+security-domain = 1
+kernel-ctrr-to-be-enabled = 0
+display-scale = 2
+
+# image: placeholders; the Wi-Fi address is replaced at boot.
+[adt.chosen.bytes]
+boot-manifest-hash = "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+syscfg-v2-data = "ffffffffffffffffffffffffffffffffffffffffffffffff"
+mac-address-wifi0 = "025049414e01"
+
+# image: development boot policy. lp-sip0 = 2 leaves SIP's filesystem protection off, lp-sip1 = 1 leaves the root volume
+# unauthenticated.
+[adt.chosen.asmb.u64]
+lp-sip0 = 2
+
+[adt.chosen.asmb.u32]
+lp-sip1 = 1
+
+# image
+[adt.defaults.u32]
+sleep-disabled = 1
+vmm-present = 0
+no-effaceable-storage = 1
+
+# image
+[adt.product.u32]
+udid-version = 2
+
+[adt.product.string]
+# Retail name; model PJZ110 in fdt dodge-platform-memory.json.
+product-name = "OnePlus 13"
+product-soc-name = "Snapdragon 8 Elite"
+# image
+fdr-product-type = "Mac17,11"
+sub-product-type = "Mac17,11"
+
+# image: for MobileGestalt. The first two make Settings offer "Hey Siri"; the acoustic ID selects macOS's microphone tuning, and 44's
+# is for two microphones and two speaker references, as here.
+[adt.product.audio.u32]
+supports-always-listening = 1
+supports-barge-in = 1
+acoustic-id = 44
+
+[usb.repeater]
+# oneplus oplus-misc-23821.dtsi &pmih010x_eusb2_repeater qcom,param-override-seq, the device-mode table. The host-mode table
+# (qcom,host-param-override-seq) differs in one register: 0x55 = 0x03.
+tuning = [[0x51, 0x0e], [0x53, 0x07], [0x54, 0x04], [0x55, 0x02], [0x57, 0x04]]
+
+[usb.gadget]
+# The development gadget's USB name, and the MAC addresses of its network but their last byte.
+name = "dodge"
+mac = "02:50:49:41:4f"
+
+[usb.host]
+# nixos &i2c3 usb-typec mux@e; fdt i2c@a8c000/wcd939x_i2c@e.
+sbu_mux = "qcom,wcd9395-usbss"
+sbu_i2c_bus = 3
+sbu_i2c_address = 0x0e
+# linux qup_i2c3_data_clk.
+sbu_i2c_pins = [44, 45]
+# The running device tree of a PJZ110: dwc3@a600000 maximum-speed "super-speed", where the SoC's own file has "super-speed-plus".
+force_gen1 = true
+# Not set: trace_sdam_offset.
+
+[display.panel]
+# fdt dodge-peripherals.json (the bootargs of one PJZ110); the phone ships with other panels too, so read it before use.
+model = "AA569_P_3_A0019"
+# oneplus dsi-panel-AA569-P-3-A0019-dsc-cmd.dtsi qcom,mdss-dsi-panel-hdr-color-primaries, in units of 1/50000.
+chromaticity = { red = [0.680, 0.320], green = [0.265, 0.690], blue = [0.150, 0.060], white = [0.3127, 0.3290] }
+# oneplus, same file: qcom,mdss-pan-physical-width-dimension and -height-dimension.
+size_mm = [71, 158]
+# oneplus, same file: qcom,mdss-dsi-panel-width and -height; nixos framebuffer@fc800000.
+active = [1440, 3168]
+# oneplus, same file: qcom,mdss-dsi-panel-type "dsi_cmd_mode", qcom,dsi-ctrl-num <0>. The panel keeps the picture itself.
+links = 1
+mode = "command"
+# DCS registers that say which panel answers. 0x0a: oneplus, same file, qcom,mdss-dsi-panel-status-value. 0xda to 0xdc:
+# EriDeLee/hackios-oneplus-13 at 35e6b20ac7a6, read on a PJZ110. Another panel gets no switch commands.
+identity = [[0x0a, 0x9c], [0xda, 0x5e], [0xdb, 0x76], [0xdc, 0x01]]
+# The boot firmware's set-up, which the driver keeps (its Panel_AA569_P_3_A0019_dsc_cmd.xml, and the encoder's registers read on a
+# PJZ110): DSC 1.2 in native 4:2:2, with the sub-pixel rendering done by the display processor's SPR block.
+dsc = { version = [1, 2], bpc = 10, bpp = 8, slice = [720, 22], slices_per_link = 2, block_prediction = true }
+
+# oneplus, same file, timing@wqhd_sdc_120 and _60: front porch, sync, back porch. One link, command mode: the panel's own clock
+# sets the rate and these only shape the transfer. switch is the timing's qcom,mdss-dsi-timing-switch-command, each write the DCS
+# command and its parameters, all of them one transaction. The driver runs the first mode.
+[[display.panel.modes]]
+hz = 120
+horizontal_per_link = [64, 8, 50]
+vertical = [16, 4, 12]
+switch = [
+    [0xff, 0x5a, 0xa5, 0x00], [0x60, 0x00], [0xff, 0x5a, 0xa5, 0x2d], [0x83, 0x00, 0x00], [0xf2, 0x00],
+    [0xff, 0x5a, 0xa5, 0x02], [0xb0, 0x01, 0x80, 0x00], [0xff, 0x5a, 0xa5, 0x00],
+]
+
+[[display.panel.modes]]
+hz = 60
+horizontal_per_link = [64, 8, 50]
+vertical = [16, 4, 12]
+switch = [
+    [0xff, 0x5a, 0xa5, 0x00], [0x60, 0x00], [0xff, 0x5a, 0xa5, 0x2d], [0x83, 0x01, 0x00], [0xf2, 0x01],
+    [0xff, 0x5a, 0xa5, 0x02], [0xb0, 0x01, 0x80, 0x00], [0xff, 0x5a, 0xa5, 0x00],
+]
+
+[display.panel.brightness]
+# DCS set-brightness. oneplus, same file: oplus,dsi-brightness-default-level and oplus,dsi-bl-normal-max-level; above that the panel
+# is in its high-brightness mode.
+command = 0x51
+default = 1433
+max = 3515
+# [level, nits]. LineageOS/android_device_oneplus_dodge at 345fc3480fa1, configs/display/displayconfig.xml, 14 of its 65 points; the
+# straight lines between them stay within 2.4 % of the others. Not measured: that its 1.0 is level 3515.
+nits = [
+    [1, 1.98], [97, 2.75], [208, 4.05], [318, 5.96], [429, 8.78], [540, 12.93], [706, 23.33], [927, 42.53], [1204, 75.55],
+    [1536, 129.12], [1965, 221.99], [2519, 383.22], [3072, 593.29], [3515, 797.86],
+]
+
+[display.panel.power]
+# nixos panel vddio-supply = vreg_l12b_1p8.
+vddio = "ldob12"
+# nixos panel reset-gpios; fdt display node.
+reset_gpio = 98
+# oneplus, same file: qcom,mdss-dsi-reset-sequence <1 10>, <0 5>, <1 30>.
+reset_ms = [10, 5, 30]
+# faridbtw/armada-dodge at 937acf4840f7, the panel driver's delays after sleep-out, display-off and sleep-in.
+sleep_out_ms = 120
+display_off_ms = 20
+sleep_in_ms = 120
+# Not set: on_commands, so the driver never takes the panel's power away. The 3.0 V supply (LDO B13) and the GPIO that switches
+# VDDR (PM8550VE_F GPIO7) have no field; there is no vsp or vsn pin.
+
+[display.external]
+# The display on the USB-C port: the mixers beside the panel's LM0 and LM1. linux dpu_12_0_sm8750.h: each mixer pair shares a 3D merge.
+mixers = [2, 3]
+
+[display.hidpi]
+# What the display reports to macOS: Apple's vendor number, and the SoC's as the product.
+vendor_id = 0x610
+product_id = 0x8750
+# The display's identity in macOS's saved arrangements.
+uuid = "4E474F50-4449-5350-0000-000000008750"
+# In points, two pixels each: the panel's own size and four larger scales, all in its 5:11 shape.
+logical_sizes = [[720, 1584], [630, 1386], [540, 1188], [450, 990], [360, 792]]
+
+[tlmm]
+# oneplus sun.dtsi and nixos &tlmm gpio-reserved-ranges.
+reserved_ranges = [[36, 4], [74, 1]]
+
+[wifi]
+# fdt dodge-wifi.json and nixos wcn7860-pmu wlan-enable-gpios.
+wlan_en = 16
+# fdt dodge-wifi.json qcom,sw-ctrl-gpio.
+sw_ctrl = 18
+# fdt dodge-wifi.json and nixos &pcie0: perst 102, wake 104; clkreq from fdt.
+perst = 102
+clkreq = 103
+wake = 104
+# nixos wcn7860-pmu bt-enable-gpios: PM8550VE_F (SID 5) GPIO3; fdt the same.
+bt_en = [5, 3]
+
+# Voltages: oneplus sun-peach-cnss-v8.dtsi qcom,vdd-wlan-*-config; fdt the same. nixos agrees unless noted.
+[[wifi.rails]]
+supply = "vddio"
+regulator = "vreg_l3f_1p8"
+resource = "ldof3"
+initial_mode = "hpm"
+min_mv = 1800
+max_mv = 1800
+
+[[wifi.rails]]
+supply = "vddio1p2"
+regulator = "vreg_l2f_1p2"
+resource = "ldof2"
+initial_mode = "hpm"
+min_mv = 1200
+max_mv = 1200
+
+[[wifi.rails]]
+supply = "vddaon"
+regulator = "vreg_s4d_0p87"
+resource = "smpd4"
+initial_mode = "hpm"
+min_mv = 876
+max_mv = 1036
+
+[[wifi.rails]]
+supply = "vdddig"
+regulator = "vreg_s5f_0p87"
+resource = "smpf5"
+initial_mode = "hpm"
+min_mv = 876
+max_mv = 1000
+
+[[wifi.rails]]
+supply = "vddrfa1p2"
+regulator = "vreg_s7i_1p2"
+resource = "smpi7"
+initial_mode = "hpm"
+# nixos starts at 1224, the rail's own minimum in oneplus sun-regulators.dtsi; the Wi-Fi node asks for 1312.
+min_mv = 1312
+max_mv = 1340
+
+[[wifi.rails]]
+supply = "vddrfa1p8"
+regulator = "vreg_s3g_1p8"
+resource = "smpg3"
+initial_mode = "lpm"
+# nixos has 1856.
+min_mv = 1860
+max_mv = 2000
+
+# nixos &pcie0_phy vdda-phy-supply and vdda-pll-supply.
+[[wifi.rails]]
+supply = "vdda-phy"
+regulator = "vreg_l1f_0p88"
+resource = "ldof1"
+initial_mode = "hpm"
+min_mv = 880
+max_mv = 920
+
+[[wifi.rails]]
+supply = "vdda-pll"
+regulator = "vreg_l3g_1p2"
+resource = "ldog3"
+initial_mode = "hpm"
+min_mv = 1200
+max_mv = 1256
+
+# The WCN7860 files of pins/vendor-firmware.lock.toml. bdwlang.elf is for the chip whose number has bit 4 set (cnss2 qmi.c
+# CHIP_ID_GF_MASK); the driver takes bdwlan.elf or it by that bit. sbl_sha256: the first 512 KiB of amss20.bin, its boot loader.
+[[wifi.firmware]]
+name = "amss20.bin"
+size = 6840384
+sha256 = "f89a5348a4076d4db062eb335ac97b5fb028397bd3d21c96a837fb138503d84e"
+sbl_sha256 = "a195d51da0d80cc3727c0c22d84ba5286eff6e0c4f6540ed331fe733ea1bdb22"
+
+[[wifi.firmware]]
+name = "phy_ucode20.elf"
+size = 290816
+sha256 = "fbe4ea920c38454b12d612f7c16e68a572a714aeca60d65c994abe1b516b24ba"
+
+[[wifi.firmware]]
+name = "aux_ucode20.elf"
+size = 61440
+sha256 = "5360d1b26c3b2458f3df30a0c690a17bc0f4b6952f36b805810061ff9be7995b"
+
+[[wifi.firmware]]
+name = "bdwlan.elf"
+size = 125328
+sha256 = "b95a047cda7ab3d23010f7cdc0dd031bc865fbf369191a55df6a44a574d4cccd"
+
+[[wifi.firmware]]
+name = "bdwlang.elf"
+size = 125328
+sha256 = "cca33f457d711856345c1e5fc0ba15c87b89967812a3499e63abd49a3bea3abc"
+
+[[wifi.firmware]]
+name = "regdb.bin"
+size = 24278
+sha256 = "353df6eb96be7f4c8406f313020d2b52c55905908eacc056b880202801f4a429"
+
+[[wifi.firmware]]
+name = "qdss_trace_config_v2.cfg"
+size = 6241
+sha256 = "17a855ff76656f3f8ea2571e2523a52a20d0ce036f42bd5728dcae49425ad889"
+
+[adsp]
+# oneplus sun.dtsi adspslpi_region, q6_adsp_dtb_region and smem_region; fdt the same. The size is the larger of two releases': the
+# DSP's image in modem_a spans 0x05a80000 in 15.0.0.502, with a region to match in its device tree, and 0x05080000 in 16.0.9.402.
+image_base = 0x9ee00000
+image_size = 0x05a80000
+dtb_base = 0x9ed80000
+dtb_size = 0x80000
+smem = 0x81d00000
+smem_size = 0x200000
+# oneplus sun.dtsi tcsr_mutex_block 0x1f40000, lock 3 (SMEM) at 0x1000 a lock; linux the same.
+mutex = 0x01f43000
+# oneplus sun.dtsi qcom,ipcc@406000; linux the same.
+ipcc = 0x00406000
+# oneplus sun.dtsi aoss_qmp power-controller@c300000; linux the same.
+aoss = 0x0c300000
+# oneplus sun.dtsi soccp_region; fdt the same.
+soccp_base = 0x9ec00000
+soccp_size = 0x180000
+
+[audio]
+# linux pinctrl@f100000 and iommu@15000000.
+tlmm = 0x0f100000
+smmu = 0x15000000
+smmu_size = 0x100000
+# oneplus sun-audio.dtsi msm-audio-ion iommus.
+pcm_stream_groups = [[0x1001, 0x80], [0x1041, 0x20]]
+# oneplus sun-pinctrl.dtsi qupv3_hub_i2c4: the one bus with both amplifiers, at 0x34 and 0x35 (dodge-23821-audio-sun-overlay.dtsi).
+i2c_pins = [[72, 73]]
+# The channel each plays, 0 the top one, and the registers by channel: the stock ACF in firmware.
+amp_channels = [[0, 1]]
+amp_reset_pins = [[2, 164]]  # nixos speaker_left and speaker_right reset-gpios
+amp_profile = "audio/aw882xx_acf.bin"
+# The least attenuation by channel, in the amplifier's steps of 0.094 dB: the stock 6 and 4.5 dB and 2 dB more. The stock graph ends in
+# a limiter that Android loads into the DSP (odm nlc_bgth_v1_5.so, acdb module 0x11000000) and that keeps the peaks 2 dB below full scale.
+amp_attenuation = [86, 70]
+# nixos &tlmm i2s1-active-state: bit clock, data out, word select, data in. Plain I2S; the amplifiers listen on the second data line,
+# AudioReach's SD1.
+link_pins = [121, 124, 123, 122]
+i2s_line = 2
+link_slots = 2
+slot_width = 32
+sample_rate = 48000
+# AudioReach's mixing table in Q14: outputs and inputs, their channel types, a row each. The four input channels are the screen's
+# corners (SpeakerRoute.h); the top speaker plays the two upper ones and the bottom speaker the two lower ones.
+speaker_mix = [
+    0x00000001, 0x00040002, 0x00020001, 0x00020001, 0x00050004,
+    0x20002000, 0x00000000,
+    0x00000000, 0x20002000,
+]
+# The side each corner plays at a rotation of the screen (0 left, 1 right): top left, top right, bottom left, bottom right.
+speaker_route = [
+    [0, 1, 0, 1],  # 0 degrees
+    [1, 1, 0, 0],  # 90
+    [1, 0, 1, 0],  # 180
+    [0, 0, 1, 1],  # 270
+]
+
+# Awinic's speaker protection in the audio DSP: its tuning is the default calibration of the stock library's speaker and feedback
+# subgraphs, and the amplifiers' current and voltage come back on SD0.
+[audio.protection]
+library = "audio/acdb_cal.acdb"
+subgraphs = [0xb0000002, 0xb00000d5]
+feedback_line = 1
+# dodge-23821-audio-sun-overlay.dtsi aw-re-min and aw-re-max, milliohm.
+resistance = [5300, 7500]
+# Without the protection the speakers go no higher than 15 dB below the profile's gain, whatever the volume. That gain is 19 dB, at
+# most 12.6 V peak at full scale; 15 dB below it a full-scale sine is at most 0.43 W in the 5.8 ohm of the top speaker (the overlay's
+# aw-re-default), which a phone speaker (0.5 W or more) takes at any frequency for as long as it plays.
+hold_db = 8.5
+
+[audio.capture]
+channels = 2
+# linux soundwire@7630000 and @6ad0000, codec@6ae0000, @6ac0000 and @7660000, pinctrl@7760000; the macros also in fdt dodge-audio.json.
+tx_master = 0x07630000
+rx_master = 0x06ad0000
+tx_macro = 0x06ae0000
+rx_macro = 0x06ac0000
+va_macro = 0x07660000
+lpi = 0x07760000
+# linux lpass_tlmm tx-swr-active-state and rx-swr-active-state.
+tx_clock_pin = 0
+tx_data_pins = [1, 2, 14]
+rx_clock_pin = 3
+rx_data_pins = [4, 5]
+# nixos audio-codec reset-gpios; fdt dodge-audio.json.
+reset_pin = 101
+# nixos &swr2 codec@0,3 and &swr1 codec@0,4 (sdw20217010e00).
+tx_uid = 3
+rx_uid = 4
+manufacturer = 0x0217
+part = 0x010e
+# nixos qcom,tx-port-mapping.
+tx_port_mapping = [2, 2, 3, 4]
+# linux sm8750.dtsi soundwire@7630000: the ports' intervals, offsets and lanes.
+tx_dout_ports = 1
+tx_sample_interval = [0, 1, 1, 3, 3]
+tx_offset1 = [0, 0, 0, 1, 1]
+tx_offset2 = [0, 0, 0, 0, 0]
+tx_lane = [255, 1, 2, 0, 0]
+# nixos qcom,micbias1..4-microvolt.
+micbias_mv = 2700
+# Stock mixer_paths.xml: ADC volume 12; nixos HiFi.conf: the decimators' volume 100, which is 16 dB.
+adc_gain = 12
+decimator_gain_db = 16
+# The two microphones of stock mixer_paths.xml's speaker-mic: analog input, ADC, bias and decimator (zero-based). AMIC1 on ADC1 and AMIC5 on
+# ADC4, both on the first bias (nixos audio-routing).
+paths = [[1, 1, 1, 0], [5, 4, 1, 1]]
+# Stock wcd939x-codec supplies: BOB1, L15B, L2I. BOB1 is left at the set point it has.
+supply_names = ["bobb1", "ldob15", "ldoi2"]
+supply_mv = [0, 1800, 1200]
+ldo_ppids = [0x14e, 0x1cf, 0x841, 0x8c2]
+
+[power]
+# oneplus oplus-chg-23821.dtsi oplus,wired: PD at 9 V (oplus_spec,cool_down_pdqc_vol_mv).
+fixed_pd_mv = 9000
+# oneplus oplus_hal_adsp.c usb_icl[], the last step of the PMIC's input limit. The stock 2 A (oplus_spec,pd-iclmax-ma) is a product
+# policy; the battery keeps its stock current ([power.wired]), so what is above it runs the phone.
+fixed_pd_max_input_ua = 3000000
+# oneplus sun.dtsi qcom,glink-channels; fdt dodge-usb.json qcom,pmic_glink/qcom,ucsi has one connector.
+glink_channel = "PMIC_RTR_ADSP_APPS"
+ucsi_connector = 1
+# oneplus oplus_hal_adsp.h battery_property_id: the charger firmware's own property numbers.
+battery_layout = "oplus"
+# oneplus, oplus,wired: a SUPERVOOC charger at 5 V takes the DCP row of oplus_spec,input-power-mw, 10 W.
+pump_source_5v_input_ua = 2000000
+# package dtbo.img, every dodge overlay: qcom,otg_boost_src 0, the PMIC's own boost, which the charger firmware switches (the two
+# otg-*-gpio pins are for an external one); oplus_spec,usbtemp_otg_cc_boot_current_limit, mA.
+otg_boost_ma = 1250
+
+# oneplus oplus-chg-23821.dtsi oplus,comm. The phone has one of two cells, named by the battery's own identification, and
+# oplus-chg-23821-silicon-p-770.dtsi has the second one's values: where they differ, this is the stricter one. All other values are in
+# both. Temperatures in 0.1 C, rows by temperature region.
+[power.cell]
+series = 2  # oplus,batt_num
+capacity_mah = 5610  # oplus,batt_capacity_mah of the virtual gauge; the second cell 5920
+temp_bounds = [-100, 0, 50, 120, 160, 350, 450, 530]  # batt-them-thr
+fv_mv = [4500, 4500, 4500, 4500, 4500, 4500, 4475, 4130, 4130]
+full_mv = [4450, 4450, 4450, 4450, 4450, 4450, 4425, 4080, 4080]  # sw-fv-mv
+recharge_mv = [0, 4200, 4300, 4400, 4400, 4400, 4375, 4030, 0]  # wired-vbatdet-mv
+full_ma = 150  # iterm-ma; the first cell 146
+full_count = 12  # sw_check_full_cnt
+unqualified_fv_mv = 3980  # non-standard-fv-mv, -sw-fv-mv, -vbatdet-mv; -ibatmax-ma of oplus,wired
+unqualified_full_mv = 3930
+unqualified_recharge_mv = 3680
+unqualified_ma = 500
+overvoltage_mv = 4600  # vbatt-ov-thr-mv
+aged_cycles = [400, 800]  # dec-vol-cc-full-thr and dec-vol-fv-full-mv: 20 mV up to 800, 40 mV from there on
+aged_drop_mv = [20, 40]
+ffc_temp_bounds = [120, 210, 350, 440]
+ffc_skip_mv = 4495  # full-pre-ffc-mv
+ffc_fv_mv = 4590  # wired-ffc-fv-mv; then wired-ffc-fcc-ma, -fv-cutoff-mv and -fcc-cutoff-ma by step
+ffc_ma = [550, 350]
+ffc_full_mv = [[4545, 4515, 4490], [4515, 4505, 4475]]  # the first cell 4545 4515 4500, 4515 4505 4490; the second 4550 4525 4490, 4520 4505 4475
+ffc_full_ma = [400, 200]
+
+[power.wired]
+gear_mv = 4180  # oneplus oplus,comm: fcc-gear-thr-mv, fcc-gear-shake-mv
+gear_drop_mv = [400, 400, 400, 300, 300, 180, 180, 180, 180]
+# oneplus oplus,wired: fccmax-ma-lv, then fccmax-ma-hv. Rows: DCP or unknown, SDP, CDP, PD or QC; the smaller value of the two cells.
+# SDP has CDP's row: the stock 300 mA is a policy for computer ports, whose own limit is the input current's.
+fcc_ma = [
+    [
+        [0, 252, 1100, 1100, 1100, 1100, 1100, 1100, 0],
+        [0, 252, 800, 800, 800, 800, 800, 800, 0],
+        [0, 252, 800, 800, 800, 800, 800, 800, 0],
+        [0, 252, 1220, 1951, 2200, 2200, 2200, 1491, 0],
+    ],
+    [
+        [0, 244, 488, 757, 1100, 1100, 1100, 1100, 0],
+        [0, 244, 488, 757, 800, 800, 800, 800, 0],
+        [0, 244, 488, 757, 800, 800, 800, 800, 0],
+        [0, 244, 488, 757, 1220, 2200, 2200, 1491, 0],
+    ],
+]
+
+# package dtbo.img, oplus_spec,vooc_* of the charging node: when SUPERVOOC, which the audio DSP's charger firmware runs, may start.
+[power.adsp_pump]
+temp_min = 0  # low_temp
+temp_max = 500  # high_temp; the firmware ends a charge at over_high_temp, 510
+warm_temp = 440  # normal_high_temp: above it warm_soc_thr and warm_vol_thr
+warm_soc = 55
+warm_mv = 4000
+max_soc = 95  # high_soc
+
+[thermal]
+# oneplus oplus-chg-23821.dtsi usb_con_therm_adc (PMIH010X THM4) and batt_con_therm_adc (THM1): gen 4, ratiometric, settle 200 us, no
+# decimation property (the gen 4 default, 340). SID 7 with linux ADC5_GEN4_AMUX1_THM_100K_PU 0x44; THM4 is 0x747 in fdt.
+connectors = [
+    { name = "usb-connector", label = "usb_con_therm_adc", reg = 0x747, gen = 4, settle_us = 200, decimation = 340 },
+    { name = "battery-connector", label = "batt_con_therm_adc", reg = 0x744, gen = 4, settle_us = 200, decimation = 340 },
+]
+
+[desktop]
+# image: the development gadget's USB keyboard (40 = ANSI).
+keyboard_types = { "20565-6900-0" = 40 }
+
+[input]
+# fdt dodge-input.json; nixos early-entry profile.h. Power is KPDPWR, volume up RESIN, volume down PM8550 GPIO6, active low.
+pon_ppid = 0x013
+pon_power_bit = 0x80
+pon_vol_up_bit = 0x40
+pon_vol_down_bit = 0x00
+gpio_ppid = 0x18d
+gpio_vol_down_bit = 0x01
+gpio_vol_up_bit = 0x00
+# The phone's right side, from the top: volume up, volume down, power. The volume key beside power is a bit of the buttons report
+# (ErhaiButtons/HidReports.h); volume up is above volume down, side 1.
+near_volume_bit = 0x04
+volume_up_side = 1
+
+[video]
+# oneplus sun.dtsi video_region@9c300000; fdt the same.
+carveout_base = 0x9c300000
+carveout_size = 0x800000
+# nixos iris firmware-name.
+firmware_name = "qcom/sm8750/oneplus/dodge/vpu35_4v.mbn"
+# firmware/, the file of pins/vendor-firmware.lock.toml.
+firmware_path = "Sm8750Video/vpu35_4v.mbn"
+
+[sensors]
+# firmware/sensors/odm-config/pakala_mtp_bmi26x.json turns the chip's axes to Android's: x to the panel's right, y to its top. The
+# matrix gives Linux's mount-matrix axes as iio-sensor-proxy reads them, whose x and y point the other way.
+mount_matrix = [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]
+# The tcs3720 under the panel: pakala_mtp_alsps.json has als_type 2, which the hub publishes as "wise_rgb".
+light = "wise_rgb"
+# This phone's calibration, which the installer packs from the persist partition.
+esp_label = "macos_esp"
+esp_path = "EFI/DARWIN/erhai-sensors.pack"
+# oneplus sun-dsp.dtsi, the first compute-cb: reg 3 and its iommus.
+context_bank = 3
+stream_groups = [[0x1003, 0x80], [0x1043, 0x20]]
+# fdt dodge-platform-memory.json reserved_memory_nodes; oneplus sun.dtsi has the same rows except lost-reg-mem, lost-reg-mem2,
+# device-info, hwfence-shbuf and splash, which the bootloader and overlays add. ramoops as in dodge.dts.
+reserved = [
+    ["gunyah-hyp", 0x80000000, 0x1200000],
+    ["cpucp", 0x81200000, 0x200000],
+    ["xbl-dtlog", 0x81a00000, 0x40000],
+    ["aop-image", 0x81c00000, 0x60000],
+    ["aop-cmd-db", 0x81c60000, 0x20000],
+    ["aop-tme-uefi-merged", 0x81c80000, 0x74000],
+    ["smem", 0x81d00000, 0x200000],
+    ["pdp-ns-shared", 0x81f00000, 0x100000],
+    ["cpucp-scandump", 0x82000000, 0x380000],
+    ["adsp-mhi", 0x82380000, 0x20000],
+    ["soccp-sdi", 0x823a0000, 0x40000],
+    ["pmic-minii-dump", 0x823e0000, 0x80000],
+    ["pvmfw", 0x824a0000, 0x100000],
+    ["global-sync", 0x82600000, 0x100000],
+    ["tz-stat", 0x82700000, 0x100000],
+    ["qdss", 0x82800000, 0x2000000],
+    ["dsm-partition-1", 0x84a00000, 0x4900000],
+    ["dsm-partition-2", 0x89300000, 0xa80000],
+    ["mpss", 0x8ba00000, 0xf600000],
+    ["q6-mpss-dtb", 0x9b000000, 0x80000],
+    ["ipa-fw", 0x9b080000, 0x10000],
+    ["ipa-gsi", 0x9b090000, 0xa000],
+    ["gpu-micro-code", 0x9b09a000, 0x2000],
+    ["lost-reg-mem", 0x9b09c000, 0x4000],
+    ["spss", 0x9b0a0000, 0x1e0000],
+    ["spu-tz-shared", 0x9b280000, 0x40000],
+    ["spu-modem-shared", 0x9b2c0000, 0x40000],
+    ["camera", 0x9b300000, 0x800000],
+    ["camera-2", 0x9bb00000, 0x800000],
+    ["video", 0x9c300000, 0x800000],
+    ["cvp", 0x9cb00000, 0x700000],
+    ["cdsp", 0x9d200000, 0x1900000],
+    ["q6-cdsp-dtb", 0x9eb00000, 0x80000],
+    ["lost-reg-mem2", 0x9eb80000, 0x80000],
+    ["soccp", 0x9ec00000, 0x180000],
+    ["q6-adsp-dtb", 0x9ed80000, 0x80000],
+    ["adspslpi", 0x9ee00000, 0x5080000],
+    ["device-info", 0xa4f00000, 0x8000],
+    ["xbl-ramdump", 0xb8000000, 0x1c0000],
+    ["gunyah-hyp1", 0xbd930000, 0x800000],
+    ["hwfence-shbuf", 0xd4e23000, 0x2dd000],
+    ["tz-merged", 0xd8000000, 0x600000],
+    ["trust-ui-vm", 0xf3800000, 0x4400000],
+    ["oem-vm", 0xf7c00000, 0x4c00000],
+    ["splash", 0xfc800000, 0x2b00000],
+    ["llcc-lpi", 0xff800000, 0x800000],
+    ["ramoops", 0x880000000, 0x400000],
+]
+
+[adt.chosen.erhai-torch.u64]
+# oneplus pm8550.dtsi qcom,flash_led@ee00 on SID 1; fdt dodge-camera-flash.json.
+sid = 1
+base = 0xee00
+# fdt dodge-input.json qcom,spmi@c42d000: core, cnfg, obsrvr, chnls; nixos early-entry profile.h the first three.
+spmi-core = 0x0c400000
+spmi-config = 0x0c42d000
+spmi-observer = 0x0c440000
+spmi-channels = 0x0c500000
+# package dtbo.img, every qcom,camera-flash node: torch_0 and torch_1, each qcom,max-current-ma 500.
+channel-mask = 0x03
+max-milliamps = 1000
+
+[gpu]
+# Not hardware: 0 lets the GPU map three quarters of the RAM; the reserve is WindowServer's.
+mapped_cap_mib = 0
+render_reserve_mib = 1536
+
+[installer]
+# fdt dodge-ufs.json, the GPT that holds userdata, of a 1 TB phone; hackios docs/data-persistence.md has the same numbers from
+# another one.
+disk = "/dev/disk/internal"   # boot/ram-linux/init links it to the disk with super
+sector_bytes = 4096
+disk_sectors = 249145344
+last_usable_lba = 249145338
+# Not hardware: the installer's own layout and USB identity.
+alignment_bytes = 8388608
+macos_nvram_mib = 8
+macos_gib = 64
+# The least a partition plan leaves Android.
+android_gib = 16
+usb_vendor = "0x1d6b"
+usb_product = "0x0104"
+# No layout of this phone has Linux; the core reads the value for every board.
+linux_root_gib = 16
+
+# fdt dodge-ufs.json. An A/B pair may carry its two type GUIDs in either order: fastboot --set-active swaps them.
+[[installer.protected]]
+number = 1
+first = 6
+last = 7
+name = "ssd"
+type = "2C86E742-745E-4FDD-BFD8-B6A7AC638772"
+
+[[installer.protected]]
+number = 2
+first = 8
+last = 16391
+name = "persist"
+type = "6C95E238-E343-4BA8-B489-8681ED22AD0B"
+
+[[installer.protected]]
+number = 3
+first = 16392
+last = 16647
+name = "misc"
+type = "82ACC91F-357C-4A68-9C8F-689E1B1A23A1"
+
+[[installer.protected]]
+number = 4
+first = 16648
+last = 16775
+name = "keystore"
+type = "DE7D4029-0F5B-41C8-AE7E-F6C023A02B33"
+
+[[installer.protected]]
+number = 5
+first = 16776
+last = 16903
+name = "frp"
+type = "91B72D4D-71E0-4CBF-9B8E-236381CFF17A"
+
+[[installer.protected]]
+number = 6
+first = 16904
+last = 16919
+name = "vbmeta_system_a"
+type = "FE3AB853-5B66-4D4A-BF85-8D90AF1C2C4A"
+
+[[installer.protected]]
+number = 7
+first = 16920
+last = 16935
+name = "vbmeta_system_b"
+type = "1344859D-3A6A-4C14-A316-9E696B3A5400"
+
+[[installer.protected]]
+number = 8
+first = 16936
+last = 16951
+name = "vbmeta_vendor_a"
+type = "FE3AB853-5B66-4D4A-BF85-8D90AF1C2C4A"
+
+[[installer.protected]]
+number = 9
+first = 16952
+last = 16967
+name = "vbmeta_vendor_b"
+type = "5A33B410-CD1F-4987-A6F3-1E6282A671D1"
+
+[[installer.protected]]
+number = 10
+first = 16968
+last = 33351
+name = "metadata"
+type = "988A98C9-2910-4123-AAEC-1CF6B1BC28F9"
+
+[[installer.protected]]
+number = 11
+first = 33352
+last = 98887
+name = "rawdump"
+type = "66C9B323-F7FC-48B6-BF96-6F32E335A428"
+
+[[installer.protected]]
+number = 12
+first = 98888
+last = 107243
+name = "splash_odm"
+type = "0F067530-C185-41B8-AE6E-81FB2C3DD282"
+
+[[installer.protected]]
+number = 13
+first = 107244
+last = 369387
+name = "hybridswap"
+type = "19BD2752-DBDE-477E-AB4E-4E5F8246FFC1"
+
+[[installer.protected]]
+number = 14
+first = 369388
+name = "super"
+type = "89A12DE1-5E41-4CB3-8B4C-B1441EB5DA38"
+
+[[variants]]
+name = "pjz110"
+product = "OnePlus 13"
+# oneplus dodge-23821-sun-overlay.dts; Biaogo/UniXNU-dodge at e9f298d0c6b6 read it on a PJZ110.
+project_ids = ["23821"]
+# fdt dodge-ufs.json (1 TB); the same LBA on the other 1 TB phone and on a 256 GB one (Biaogo/UniXNU-dodge).
+super_last_lba = 4117955
+
+[boot]
+# oneplus dodge-23821-sun-overlay.dts qcom,msm-id; fdt cph2653.json. (SMEM SoC id, revision): 0x26a SM8750, 0x27f SM8750P.
+socs = [[0x27f, 0x10000], [0x27f, 0x20000], [0x100027f, 0x10000], [0x100027f, 0x20000],
+        [0x26a, 0x10000], [0x26a, 0x20000], [0x100026a, 0x10000], [0x100026a, 0x20000]]
+# Not hardware. The display driver switches the panel off and on itself.
+arguments = ["sm8750-dpu-panel=1"]
+
+[boot.stage0]
+# First page of the cvp carveout: oneplus sun.dtsi cvp_region@9cb00000; fdt the same.
+mailbox_base = 0x9cb00000
+# oneplus pmk8550.dtsi and linux pmk8550.dtsi: SDAM2 at 0x7100 on SID 0.
+sdam_ppid = 0x071
+sdam_of_suffix = "pmic@0/nvram@7100"
+# nixos tests/uboot-dodge-memory.c: where the phone's bootloader puts the kernel.
+kernel_load = 0xa8000000
+# nixos, same file: the end of the initrd the bootloader placed, rounded up to a page.
+initrd_top = 0xb7fff000
+# linux Documentation/arch/arm64/booting.rst: a device tree is at most 2 MiB; one page for its alignment.
+dtb_window = 0x201000
+# fdt dodge-boot-storage.json boot_a, 96 MiB; omarchy the same.
+boot_bytes = 0x6000000
+# The system to start next, two bytes. package dtbo.img: all its trees give SDAM2 the same cells, at 0x48, 0x58, 0x76 to 0x7b and
+# from 0x9a on. Losing the bytes starts the default system.
+sdam_offset = 0x50
+# linux drivers/nvmem/qcom-spmi-sdam.c SDAM_SIZE: four times 32 bytes, 0x40 to 0xbf.
+sdam_header_offset = 0x44
+sdam_header_value = 0x04
+# package abl.img. Not set: charger_bootargs, the same with "charger". The phone is used as a desktop computer: plugged in while off,
+# it starts the menu's default instead of Android's charging screen.
+recovery_bootargs = ["oplusboot.mode=recovery", "androidboot.mode=recovery"]
+# Not set: sdam_stage_offset.
+
+[boot.firmware]
+# The phone's stock uefi.img: load address and size.
+base = 0xA7000000
+size = 0x2A8000
+# dodge.dts ramoops@880000000; omamobile chainload/stage2-dtb.py: the console zone comes first, 0x40000 bytes.
+ramoops_base = 0x880000000
+console_offset = 0
+console_size = 0x40000
+# SecParti.cfg, as the stock UEFI holds it.
+secpart_sha256 = "6970a330bd67203e7d6c05046ad5bf2f2f5e15cb239bfbbe0f33a556339d1c5e"
+
+[boot.menu]
+# oneplus pmk8550.dtsi restart_reason@48, bits <1 7>; linux pmk8550.dtsi mode-bootloader = <0x02>. nixos U-Boot 0014 restarts to the
+# bootloader with it.
+reboot_reason_ppid = 0x071
+reboot_reason_offset = 0x48
+reboot_reason_shift = 1
+reboot_mode_bootloader = 0x02
+
+[reset]
+# The panic record, 0x1f800 bytes, past the header of the zone the phone's own Linux keeps for Android's log (dodge.dts
+# ramoops@880000000, zone at 0x40000): any kernel started on the phone's own device tree leaves it alone.
+panic_record_offset = 0x40100
+# How the last session ended, in the high half of the byte at [sleep] sdam_poll_offset + 6.
+cause_record = true
+
+[rtc]
+# Not hardware: four bytes of SDAM2 no device tree of package dtbo.img names. Losing them costs the time until the network sets it.
+sdam_offset = 0xbc
+
+[sleep]
+# The same: eight bytes that say how far the last sleep got. The phone has no keyboard.
+sdam_poll_offset = 0x68
+# The alert slider's sensor holds this line low while the slider is at the top (drivers/slider): the cover is closed.
+hall_gpio = 97
+lid_enabled = true
+
+[camera]
+chips = ["Imx615.h"]             # drivers/camera
+
+[camera.rails]                   # cmd-db name = [SPMI SID, LDO number, minimum millivolts]; ldom is the PM8010
+ldom3 = [12, 3, 2900]
+ldom5 = [12, 5, 1800]
+ldom1 = [12, 1, 1100]
+ldoi3 = [8, 3, 880]
+ldog3 = [6, 3, 1200]
+
+# The stock sensor module com.qti.sensormodule.dodgefront.bin, and package dtbo.img, the front node of qcom,cam-sensor.
+[[camera.sensor]]
+position = "front"
+chip = "IMX615"
+bus = "gpio"
+address = 0x10
+sda = 4
+scl = 5
+mclk = 4
+mclk_gpio = 93
+reset_gpio = 7
+phy = 4
+mount = 270
+supplies = { dovdd = "ldom5", dvdd = "ldom1", avdd = "ldom3" }
+phy_supplies = ["ldoi3", "ldog3"]
+
+# Not set, a whole section: [display.backlight] (the panel takes its brightness over DSI).

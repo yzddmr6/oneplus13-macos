@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# The official releases whose firmware this project works with. Before it writes anything, the installer compares slot A's partitions
+# named here with them: all must be of one release. Bytes and SHA-256 are the payload manifest's of the release's full package.
+
+[[release]]
+version = "16.0.9.402"
+package = "https://downgradefs.coloros.com/downgrade/26/07/31/7fb6b34b7a97451db4cc29637c5461fa.zip"
+
+[release.partition]
+modem = { bytes = 248770560, sha256 = "8fbc02baf65efcfb956b0f799ba80a164ebfc7d85405a794200858bdeb857ba6" }
+bluetooth = { bytes = 5402624, sha256 = "c2971497a7192aa10acd74fda05133787928ab9d996fc7d25074aab1ef7d48ff" }
+dsp = { bytes = 67108864, sha256 = "2d53259c489d339a4cc384ff42f88489ab7ad96ff537ed70f09f3b4680b641f7" }
+tz = { bytes = 4173824, sha256 = "efce1bb0a7758712625bff046034e31d5ccdc69ea10ceca249073d7f9d190567" }
+hyp = { bytes = 1744896, sha256 = "5478a702f3ddfaf2df61b0682f10a3ac10869ab28f39f2e61d73d2cbb61221a1" }
+aop = { bytes = 372736, sha256 = "bd7bdcef85e3dd1d51afcde69aebc076e29b76fb8e758e5de92de742ffcf1b45" }

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题 / Security vulnerability
+    url: https://github.com/yzddmr6/oneplus13-macos/security/advisories/new
+    about: 私密报告漏洞 / Report a vulnerability privately
+  - name: 通用代码的问题 / Shared code
+    url: https://github.com/yzddmr6/onepluspad-2pro-macos/issues
+    about: 平板上也有的问题，以及内核、启动菜单和安装器的改进 / Problems the tablet has too, and work on the kernel, boot menu and installer

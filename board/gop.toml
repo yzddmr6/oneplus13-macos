@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# NativeGopDisplay takes geometry from the boot console.
+[arm-io.gop-display.string]
+compatible = "paravirtualizedgraphics,gpu"
+# UEFI GOP BGRX. The panel scans out 32 bits a pixel: nixos-android-devices sm8750-oneplus-dodge.dts framebuffer@fc800000 (a8r8g8b8).
+framebuffer-format = "x8r8g8b8"
+
+[arm-io.gop-display.u32]
+native-gop-display = 1
+# OnePlus dsi-panel-AA569-P-3-A0019-dsc-cmd.dtsi qcom,mdss-dsi-panel-width and -height; the same in the nixos-android-devices node.
+framebuffer-width = 1440
+framebuffer-height = 3168
+# nixos-android-devices framebuffer@fc800000: 1440 * 4, no padding.
+framebuffer-stride = 5760
+# OnePlus dsi-panel-AA569-P-3-A0019-dsc-cmd.dtsi qcom,mdss-pan-physical-width-dimension and -height-dimension.
+panel-width-mm = 71
+panel-height-mm = 158
+
+[arm-io.gop-display.u64]
+# UniXNU_dodge_SM8750 hardware/dodge-platform-memory.json splash_region (the running device tree); nixos-android-devices splash@fc800000.
+# The picture itself takes 0x1167000 of it.
+framebuffer-base = 0xfc800000
+framebuffer-size = 0x2b00000

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# tools/pr-check on every pull request, the command a contributor runs: on the pull request's own commits (not
+# GitHub's merge commit), with its description. The checker is that of the shared code the base branch locks, so a pull
+# request cannot change the checks it is held to; each commit's tests/host-tests.toml still lists its tests, and its
+# pins/core.lock.toml the shared code they are built with.
+name: pr-check
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  pr-check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the base branch and the shared code it locks
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git worktree add --detach "$RUNNER_TEMP/base" "origin/$BASE"
+          python3 - "$RUNNER_TEMP/base/tools/build" "$RUNNER_TEMP/core" <<'PY'
+          import pathlib, runpy, sys
+          core = pathlib.Path(sys.argv[2])
+          core.mkdir()
+          runpy.run_path(sys.argv[1])['core_checkout'](core)
+          PY
+      - name: tools/pr-check
+        env:
+          BASE: ${{ github.base_ref }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
+          python3 "$RUNNER_TEMP/core/tools/pr-check" --base "origin/$BASE" --pr-body "$RUNNER_TEMP/body.md"

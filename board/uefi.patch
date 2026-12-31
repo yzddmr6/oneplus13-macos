@@ -1,0 +1,32 @@
+SPDX-License-Identifier: BSD-2-Clause-Patent
+The OnePlus 13 in the shared SM8750 firmware platform: its screen, as in gop.toml, and its names.
+
+diff --git a/Platforms/OnePlus/erhaiPkg/erhai.dsc b/Platforms/OnePlus/erhaiPkg/erhai.dsc
+index 80673c6..e4a3b56 100644
+--- a/Platforms/OnePlus/erhaiPkg/erhai.dsc
++++ b/Platforms/OnePlus/erhaiPkg/erhai.dsc
+@@ -64,17 +64,17 @@
+   # SMBIOS
+   #
+   gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemManufacturer|"OnePlus"
+-  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemModel|"Pad 2 Pro"
+-  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel|"erhai"
+-  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"OPD2413"
+-  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"OPD2413"
++  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemModel|"13"
++  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel|"dodge"
++  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku|"PJZ110"
++  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemBoardModel|"PJZ110"
+ 
+   #
+   # Simple Frame Buffer
+-  # erhai panel: XN242_P_D_A0024_vid, 3392x2400
++  # dodge panel: AA569_P_3_A0019, 1440x3168
+   #
+-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|3392
+-  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|2400
++  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth|1440
++  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight|3168
+   gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth|32
+ 
+   #

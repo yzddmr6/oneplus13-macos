@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+"""Build what installs macOS on the phone, or an image that `fastboot boot` starts once and that writes no partition by itself.
+
+With --bundle, OUTPUT/bundle-android-macos is everything tools/install takes: the RAM Linux it works in, the system disk and the
+files for the ESP and boot_a. macOS then starts by itself, beside Android. --prebuilt compiles none of it.
+With --dist, DIR receives the files of a release, from an OUTPUT in which --bundle has built from source.
+dodge-ram.img is macOS's kernel up to the search for a root disk. With --desktop, dodge-desktop.img starts the system disk of the
+same OUTPUT, and carries the project's own files. The log of these two is on the screen, on the USB serial port and in RAM at
+0x880000000; every reset ends in the bootloader.
+Takes the Apple inputs of the core's docs/BUILD.md in INPUTS and builds in OUTPUT.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+
+REPO = Path(__file__).resolve().parents[1]
+BOARD = REPO / 'board'
+LAYOUT = 'android-macos'
+ANDROID_SHARE = 2 / 5   # of what Android and macOS share
+
+
+def run(*args, **kwargs):
+    subprocess.run([str(a) for a in args], check=True, **kwargs)
+
+
+def core_checkout(directory):
+    """The shared code at the commit pins/core.lock.toml names."""
+    pin = tomllib.loads((REPO / 'pins/core.lock.toml').read_text())['core']
+    git = ['git', '-C', directory]
+    if not (directory / '.git').is_dir():
+        run('git', 'init', '-q', directory)
+    if subprocess.run([*map(str, git), 'checkout', '-q', '--detach', pin['commit']], stderr=subprocess.DEVNULL).returncode:
+        try:
+            run(*git, 'fetch', '-q', '--depth=1', pin['url'], pin['commit'])
+            run(*git, 'checkout', '-q', '--detach', pin['commit'])
+        except subprocess.CalledProcessError:
+            sys.exit(f'The shared code cannot be fetched: commit {pin["commit"]} of {pin["url"]}, into {directory}')
+    return directory
+
+
+def phone_size(core, args):
+    """The options of the core's tools/build that make the system disk for this phone."""
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(core / 'tools/installer'))
+    import connected
+    import layout
+    name, sectors, android = layout.DEFAULT_MODEL, args.disk_sectors, args.android_gib
+    if sectors is None:
+        try:
+            _, sizes = connected.only(otherwise='--disk-sectors')
+        except ValueError as error:
+            sys.exit(str(error))
+        name, sectors = connected.model(sizes), connected.disk_sectors(sizes)
+        if android is None:
+            android = connected.android_gib(sizes)
+    if android is None:
+        android = int(connected.room_gib(name, sectors) * ANDROID_SHARE)
+    print(f'Phone: {sectors} sectors, {android} GiB for Android', flush=True)
+    return ['--layout', LAYOUT, '--model', name, '--disk-sectors', sectors, '--android-gib', android]
+
+
+def boot_arguments():
+    """Of the image without a system disk; the desktop's are the core's and board.toml's."""
+    config = tomllib.loads((BOARD / 'board.toml').read_text())
+    record = config['boot']['firmware']['ramoops_base'] + config['reset']['panic_record_offset']
+    return [f'erhai-panic-record={record:#x}', 'droidvm-timebase-hz=24000000',
+            'native-ufs-root=1', 'erhai-buttons=1', 'sm8750-usb=2',
+            'sm8750-dpu=2', 'sm8750-dpu-flip=4', 'sm8750-dpu-panel=1', 'sm8750-dpu-ahb-vote=1',
+            'native-gop-display-flip=1', 'native-gop-display-builtin=1', 'native-gop-display-night-shift=1', 'erhai-backlight=2']
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--inputs', type=Path, required=True, help='local Apple inputs and download cache')
+    parser.add_argument('--output', type=Path, required=True, help='build directory, outside this repository')
+    parser.add_argument('--core', type=Path, help='build with this checkout of the shared code instead of the pinned one')
+    kind = parser.add_mutually_exclusive_group()
+    kind.add_argument('--bundle', action='store_true', help='the installation')
+    kind.add_argument('--desktop', action='store_true', help='the whole system and its system disk')
+    kind.add_argument('--dist', type=Path, metavar='DIR', help='the files of a release')
+    parser.add_argument('--prebuilt', metavar='DIR|URL|auto',
+                        help='with --bundle: take what is compiled from the files of a release; auto downloads that of VERSION')
+    parser.add_argument('--recipe', type=Path, help='with --bundle or --desktop: a TOML file with your account, language and region')
+    parser.add_argument('--development', action='store_true',
+                        help='with --bundle: turn on the USB debug channel, an unauthenticated root shell, which the images '
+                             'always have')
+    parser.add_argument('--update-only', action='store_true',
+                        help='with --bundle: only what tools/install update writes when the system disk stays as it is')
+    parser.add_argument('--disk-sectors', type=int, metavar='N',
+                        help='with --bundle or --desktop: the sectors of the phone\'s disk, 4096 bytes each (default: those of the '
+                             'phone connected in fastboot)')
+    parser.add_argument('--android-gib', type=int, metavar='GIB',
+                        help='with --bundle or --desktop: the size of Android\'s userdata; macOS gets the rest of the disk, and '
+                             'the system disk is made for that size (default: what it has beside the macOS of the connected '
+                             'phone, else two fifths)')
+    parser.add_argument('--reset-after', type=int, default=300, metavar='SECONDS',
+                        help='of an image: restart by itself (default: %(default)s); with --desktop, 0 restarts only a system '
+                             'without a window server')
+    parser.add_argument('--boot-arg', action='append', default=[], metavar='NAME[=VALUE]',
+                        help='of an image: add or replace a kernel boot argument')
+    args = parser.parse_args()
+    if args.boot_arg and (args.bundle or args.dist):
+        parser.error('--boot-arg is for the images')
+    if not args.bundle and (args.development or args.update_only or args.prebuilt is not None):
+        parser.error('--development, --update-only and --prebuilt are for --bundle')
+    sized = args.bundle or args.desktop
+    if not sized and (args.recipe or args.disk_sectors is not None or args.android_gib is not None):
+        parser.error('--recipe, --disk-sectors and --android-gib are for --bundle and --desktop')
+    output, inputs = args.output.resolve(), args.inputs.resolve()
+    if output.is_relative_to(REPO):
+        parser.error('--output must lie outside the repository')
+    if args.reset_after < (0 if args.desktop else 1):
+        parser.error('--reset-after: this image has no other way back')
+    output.mkdir(parents=True, exist_ok=True)
+    core = args.core.resolve() if args.core else core_checkout(output / 'core')
+    os.environ['BOARD_DIR'] = str(BOARD)
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    build = [sys.executable, core / 'tools/build', '--board-dir', BOARD, '--inputs', inputs, '--output', output]
+    options = [*phone_size(core, args), *(['--recipe', args.recipe.resolve()] if args.recipe else [])] if sized else []
+    if args.prebuilt is None and (args.bundle or args.dist):
+        linux = output / 'ram-linux'
+        run(sys.executable, REPO / 'boot/ram-linux/build', '--core', core, '--inputs', inputs, '--work', linux, env=env)
+        environment = ['--installer-image', linux / 'ram-linux.img']
+    if args.dist:
+        run(*build, 'prebuilt', *environment, '--dist', args.dist.resolve(), env=env)
+        return
+    if args.bundle:
+        # tools/install installs with the code the bundle was built with.
+        (output / 'shared-code').unlink(missing_ok=True)
+        (output / 'shared-code').symlink_to(core)
+        run(*build, 'bundle', *options, *(environment if args.prebuilt is None else ['--prebuilt', args.prebuilt]),
+            *(['--development'] if args.development else []), *(['--update-only'] if args.update_only else []), env=env)
+        return
+    run(*build, 'stage0', '--reboot-to-bootloader', env=env)
+    target, arguments = (['desktop', '--persistent-data', '--esp', *options], []) if args.desktop else (['boot'], boot_arguments())
+    run(*build, *target, '--development', '--reset-after', args.reset_after,
+        *[a for token in ['erhai-reset-to=bootloader', *arguments, *args.boot_arg] for a in ('--boot-arg', token)], env=env)
+    source, name = ((['boot-esp-persistent.img', '--bundle', output / 'BOOT.BIN', '--boot-manager', output / 'UniXNU.efi'],
+                     'dodge-desktop.img') if args.desktop else (['boot.img', '--ram'], 'dodge-ram.img'))
+    image = output / name
+    run(sys.executable, core / 'tools/boot-hook.py', '--no-android', '--stage0', output / 'stage0.bin',
+        '--uefi', output / source[0], *source[1:], '-o', image, env=env, stdout=subprocess.DEVNULL)
+    with image.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    print(digest, image)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)   # the command has said why

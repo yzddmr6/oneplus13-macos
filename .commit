@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# git archive writes the commit here, so that a release's source archive, which has no .git, knows it.
+$Format:%H$

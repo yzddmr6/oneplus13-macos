@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+// ErhaiStatus device profile, staged to /Library/Application Support/ErhaiStatus/profile.json5. The format is described in
+// docs/PROFILE.md of https://github.com/yzddmr6/ErhaiStatus. What names no service on the phone is not shown.
+{
+  schema: 1,
+  // The device name is the device tree's /product product-name (board.toml).
+  device: { symbol: "iphone" },
+  platform: {
+    github: "yzddmr6/oneplus13-macos",
+    directory: "/Library/Application Support/oneplus13-macos",
+    // The image's LaunchAgent starts the app and upgrades replace it.
+    manages_app: true,
+  },
+  hardware: {
+    cluster_names: { en: ["2P Prime", "6E Perf"], "zh-Hans": ["2P 超大", "6E 性能"] },
+    // Sm8750Thermal publishes each CPU frequency domain's levels in kHz.
+    cluster_freq: { iokit: "Sm8750Thermal", key: "cpu{i}-current-khz", scale: 0.001 },
+    cluster_max_freq: { iokit: "Sm8750Thermal", key: "cpu{i}-max-khz", scale: 0.001 },
+    cluster_limit_freq: { iokit: "Sm8750Thermal", key: "cpu{i}-ceiling-khz", scale: 0.001 },
+    cpu_temp: { iokit: "Sm8750Thermal", key: "hottest-cpu-deci-c", scale: 0.1 },
+    cpu_speed_limit: { iokit: "Sm8750Thermal", key: "cpu-speed-limit" },
+    gpu_name: "Adreno 830",
+    gpu_max_freq: { sysctl: "machdep.sm8750_gpu_max_available_mhz" },
+    gpu_limit_freq: { sysctl: "machdep.sm8750_gpu_max_mhz" },
+    // Non-zero while the GPU runs on its interrupt rather than polled.
+    gpu_irq: { sysctl: "machdep.sm8750_gpu_irq_active" },
+    gpu_temp: { iokit: "Sm8750Thermal", key: "gpu-temp-deci-c", scale: 0.1 },
+    skin_temp: { iokit: "Sm8750Thermal", key: "skin-mC", scale: 0.001 },
+    refresh_rate: { iokit: "Sm8750Dpu", key: "sm8750-dpu-refresh-hz" },
+    brightness: { iokit: "Sm8750DcsBacklight", key: "IODisplayParameters/brightness" },
+    // The Wi-Fi driver is an Ethernet controller to macOS; the USB network is the device-mode NCM function.
+    network_classes: { Sm8750WifiEthernet: "wifi", Sm8750Wifi80211: "wifi", Sm8750UsbNet: "usb" },
+    fast_charge: "VOOC",
+  },
+  default_prefs: {},
+}

@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Layout from lenzhang/UniXNU-xiaomipad8pro, dts/erhai.dts at 2438556c77c90c22c7b76e57eb8b40c44b35f1af.
+// Addresses: "fdt" is hardware/dodge-platform-memory.json of lihenggui/UniXNU_dodge_SM8750 (the running device tree of a 24 GB
+// PJZ110), "oneplus" is OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750, "nixos" is
+// nixos-android-devices/nixos-android-devices (mainline Linux on a PJZ110).
+/dts-v1/;
+/include/ "sm8750.dtsi"
+/ {
+    model = "OnePlus 13";
+    compatible = "oneplus,dodge", "qcom,sm8750";
+    memory@0 {
+        device_type = "memory";
+        // Placeholder: DarwinLoader takes the RAM from ABL's live device tree at boot.
+        /* XNU_RAM_REG */
+    };
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+        /* nixos ramoops@880000000 and omamobile chainload/stage2-dtb.py: 0x240000 bytes, the console's 0x40000 first. Held up to
+           4 MiB: XNU's window starts right after it and must start on a 2 MiB boundary. */
+        ramoops@880000000 { compatible = "ramoops"; reg = <0x8 0x80000000 0 0x400000>; no-map; };
+        /* fdt splash_region; nixos splash@fc800000. */
+        framebuffer@fc800000 { reg = <0 0xfc800000 0 0x2b00000>; no-map; };
+        /* oneplus sun.dtsi gunyah_hyp_region@80000000; fdt the same. */
+        gunyah-hyp@80000000 { reg = <0 0x80000000 0 0x1200000>; no-map; };
+        /* oneplus sun.dtsi gunyah_hyp_region1@bd930000; fdt and nixos U-Boot 0019-gunyah-dt.patch the same. */
+        gunyah-hyp1@bd930000 { reg = <0 0xbd930000 0 0x800000>; no-map; };
+        /* fdt lost_reg_mem and lost_reg_mem2: no-map regions that ABL adds and the mainline device tree lacks. */
+        lost-reg-mem@9b09c000 { reg = <0 0x9b09c000 0 0x4000>; no-map; };
+        lost-reg-mem2@9eb80000 { reg = <0 0x9eb80000 0 0x80000>; no-map; };
+    };
+};
+/* MPIDR affinity 1 (cpu6, cpu7) is the prime cluster: mainline sm8750.dtsi and fdt. */
+&cpu0 { unixnu,cluster-type = "E"; };
+&cpu1 { unixnu,cluster-type = "E"; };
+&cpu2 { unixnu,cluster-type = "E"; };
+&cpu3 { unixnu,cluster-type = "E"; };
+&cpu4 { unixnu,cluster-type = "E"; };
+&cpu5 { unixnu,cluster-type = "E"; };
+&cpu6 { unixnu,cluster-type = "P"; };
+&cpu7 { unixnu,cluster-type = "P"; };

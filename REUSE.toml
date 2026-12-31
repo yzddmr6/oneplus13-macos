@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+version = 1
+
+# Origin: the update package named in pins/sensors.lock.toml. The licence names where the files come from; it grants nothing.
+[[annotations]]
+path = "firmware/sensors/**"
+SPDX-FileCopyrightText = "OnePlus and Qualcomm"
+SPDX-License-Identifier = "LicenseRef-OnePlus-C34-Stock"

@@ -1,0 +1,4 @@
+SPDX-License-Identifier: LicenseRef-OnePlus-C34-Stock
+Origin: OnePlus PJZ110_16.0.9.402(CN01), vendor.img, /firmware/vpu35_4v.mbn
+Original vendor firmware, unchanged. See pins/vendor-firmware.lock.toml.
+LicenseRef-OnePlus-C34-Stock is a provenance label, not a permission grant.

@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# Members are relative to firmware/, or to the core's firmware/vendor/sm8750/ if they are the same on every device with this chip. The
+# images are partitions of the full update package of this release.
+release = "PJZ110_16.0.9.402(CN01)"
+stock_license = "LicenseRef-OnePlus-C34-Stock"
+stock_license_note = "Original vendor firmware from the OnePlus OTA. No standalone license text was identified for these stock members."
+
+[images]
+"modem.img" = "8fbc02baf65efcfb956b0f799ba80a164ebfc7d85405a794200858bdeb857ba6"
+"odm.img" = "f18bc68c70d25e8b752ecfcd07302a819873a5734574d780a8bed6f01e02c98f"
+"uefi.img" = "7a05b11d4aa764db27f6a93d038fdab0139ed0104542240798e5195e34bf1ccd"
+"vendor.img" = "ec34f2224fcfecae73eca9903c3465a4ab1e5e07bbe1822750c3785a6eb04486"
+
+[[file]]
+path = "Adreno830/gen80000_gmu.bin"
+image = "vendor.img"
+member = "/firmware/gen80000_gmu.bin"
+size = 88896
+sha256 = "1ad8175e6cd01ea76c64d20b83600038c52dd29844b48d57b11b769b038863a5"
+license = "LicenseRef-LICENSE.qcom"
+
+[[file]]
+path = "Adreno830/gen80000_sqe.fw"
+image = "vendor.img"
+member = "/firmware/gen80000_sqe.fw"
+size = 111892
+sha256 = "9c8f009bea112d7c06dd2ccb67e889999459e53b92f0f4859f5ea0db067ad6b5"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "Adreno830/gen80000_aqe.fw"
+image = "vendor.img"
+member = "/firmware/gen80000_aqe.fw"
+size = 25340
+sha256 = "f04cb97e1e629b9003a26c5670b8f7e5b7bfeca95d35b2abd581fd8672efed20"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "Adreno830/gen80000_zap.mbn"
+image = "vendor.img"
+member = "/firmware/gen80000_zap.mbn"
+size = 12088
+sha256 = "3b1fd4e22f4dfb526aa9c4cc3917118fc70e0c38375bf39c668fbc9ec766ccca"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "Sm8750Video/vpu35_4v.mbn"
+image = "vendor.img"
+member = "/firmware/vpu35_4v.mbn"
+size = 2417352
+sha256 = "0594a8e1c7e94703231925dac7b43b8daab337e7f8ec436927075cc00ca2963a"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/amss20.bin"
+image = "modem.img"
+member = "/image/peach/amss20.bin"
+size = 6840384
+sha256 = "f89a5348a4076d4db062eb335ac97b5fb028397bd3d21c96a837fb138503d84e"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/phy_ucode20.elf"
+image = "modem.img"
+member = "/image/peach/phy_ucode20.elf"
+size = 290816
+sha256 = "fbe4ea920c38454b12d612f7c16e68a572a714aeca60d65c994abe1b516b24ba"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/aux_ucode20.elf"
+image = "modem.img"
+member = "/image/peach/aux_ucode20.elf"
+size = 61440
+sha256 = "5360d1b26c3b2458f3df30a0c690a17bc0f4b6952f36b805810061ff9be7995b"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/qdss_trace_config_v2.cfg"
+image = "modem.img"
+member = "/image/peach/qdss_trace_config_v2.cfg"
+size = 6241
+sha256 = "17a855ff76656f3f8ea2571e2523a52a20d0ce036f42bd5728dcae49425ad889"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/bdwlan.elf"
+image = "odm.img"
+member = "/etc/wifi/peach/bdwlan.elf"
+size = 125328
+sha256 = "b95a047cda7ab3d23010f7cdc0dd031bc865fbf369191a55df6a44a574d4cccd"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/bdwlang.elf"
+image = "odm.img"
+member = "/etc/wifi/peach/bdwlang.elf"
+size = 125328
+sha256 = "cca33f457d711856345c1e5fc0ba15c87b89967812a3499e63abd49a3bea3abc"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "WCN7860/regdb.bin"
+image = "odm.img"
+member = "/etc/wifi/peach/regdb.bin"
+size = 24278
+sha256 = "353df6eb96be7f4c8406f313020d2b52c55905908eacc056b880202801f4a429"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "audio/aw882xx_acf.bin"
+image = "odm.img"
+member = "/firmware/aw882xx_acf.bin"
+size = 1792
+sha256 = "941f23e9e315820a01170a97dbb0c88382c46a548993e5d2ca98c7619b1b1847"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "audio/acdb_cal.acdb"
+image = "odm.img"
+member = "/etc/acdbdata/acdb_cal.acdb"
+size = 3834830
+sha256 = "565675988fe3fc644156432bff1ad05ffaeecdd928f071c7d70241af7fc18a19"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "SecParti.cfg"
+image = "uefi.img"
+member = "FV/A1E235DE-E825-4591-9623-C43175811826/SecParti.cfg/RAW"
+size = 4984
+sha256 = "6970a330bd67203e7d6c05046ad5bf2f2f5e15cb239bfbbe0f33a556339d1c5e"
+license = "LicenseRef-OnePlus-C34-Stock"

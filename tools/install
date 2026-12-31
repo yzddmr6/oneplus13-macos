@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+"""The installer of the shared code for this phone: that of the code tools/build made the bundle with, which it leaves as
+shared-code beside the bundle. The arguments are the installer's."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument('--bundle', type=Path)
+    bundle = parser.parse_known_args()[0].bundle
+    if bundle is None:
+        sys.exit('tools/install: --bundle names the directory that tools/build --bundle printed; docs/INSTALL.en.md lists the commands')
+    installer = bundle.resolve().parent / 'shared-code/tools/install'
+    if not installer.is_file():
+        sys.exit(f'tools/install: {bundle} is not where tools/build made it: the shared code beside it is missing')
+    os.execve(sys.executable, [sys.executable, str(installer), *sys.argv[1:]],
+              dict(os.environ, BOARD_DIR=str(REPO / 'board'), PYTHONDONTWRITEBYTECODE='1'))
+
+
+if __name__ == '__main__':
+    main()

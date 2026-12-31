@@ -1,0 +1,75 @@
+SPDX-License-Identifier: BSD-2-Clause-Patent
+
+oneplus13-macos: native macOS on the OnePlus 13
+Copyright (c) 2026 yzddmr6 and contributors
+
+This project is not affiliated with Apple, Qualcomm or OnePlus.
+It contains and distributes no Apple files.
+
+Licences
+  Original code                    BSD-2-Clause-Patent
+  Device trees                     BSD-3-Clause
+  Parts taken from Linux           GPL-2.0-only
+  Bundled stock firmware           LicenseRef-OnePlus-C34-Stock and
+                                   LicenseRef-LICENSE.qcom
+  docs/images                      CC-BY-4.0
+The SPDX identifier in each file is authoritative. LICENSES/ holds the text
+of every identifier used in this repository. LicenseRef-OnePlus-C34-Stock
+records provenance only and grants no rights.
+The macOS user interface and wallpaper shown in the screenshots remain
+copyright Apple Inc. CC-BY-4.0 applies only to the pictures themselves.
+
+Shared code
+  onepluspad-2pro-macos (https://github.com/yzddmr6/onepluspad-2pro-macos),
+  at the commit in pins/core.lock.toml: the kernel patches, the drivers of
+  the SoC, the boot chain, the installer and the build. It is fetched when
+  building and is not part of this repository. Its NOTICE names its own
+  sources and licences, and applies to everything built here.
+
+Build outputs
+  The build outputs (BOOT.BIN, the kernel collection, the system volumes and
+  the installer bundles) contain Apple files and combine code under
+  incompatible licences. Each user builds them locally for their own phone.
+  They must not be distributed.
+
+Third-party sources
+  nixos-android-devices/nixos-android-devices (index986),
+  865fb12ddfb0, BSD-3-Clause: boot/ram-linux/dodge-ram-linux.dts is based on
+  its device tree of the phone, reduced to what an installation needs.
+  Values of board/board.toml marked "nixos" were read in it.
+
+  Linux, GPL-2.0-only: boot/ram-linux/stage1/watchdog/watchdog.c takes the
+  hypervisor calls of drivers/watchdog/gunyah_wdt.c (Qualcomm Technologies,
+  Inc.). Values marked "linux" come from the mainline device trees of the
+  SM8750 and its PMICs.
+
+  UniXNU-xiaomipad8pro (Leo Zhang),
+  2438556c77c90c22c7b76e57eb8b40c44b35f1af, BSD-2-Clause-Patent:
+  drivers/gpu/ErhaiGpuInputs.h is in the form of its table generator.
+  board/dodge.dts has the layout of its dts/erhai.dts, BSD-3-Clause.
+  drivers/touch uses the touch screen of the shared code, which adapts its
+  work and that of the macOS-DroidVM contributors.
+
+  OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750,
+  d50b305f7da9: the phone's own device tree and drivers, read as the
+  reference for board/board.toml, drivers/touch and drivers/gpu.
+
+  Read on a OnePlus 13 by others and used as facts, each named where it is
+  used: lihenggui/UniXNU_dodge_SM8750 cbb24e273a8f, omamobile/omamobile
+  d21425d415d6, wuxianlin/hakios_devices_dodge a13be6fe2f,
+  Biaogo/UniXNU-dodge e9f298d0c6b6, EriDeLee/hackios-oneplus-13
+  35e6b20ac7a6, faridbtw/armada-dodge 937acf4840f7 and
+  LineageOS/android_device_oneplus_dodge 345fc3480fa1.
+
+Stock firmware
+  The build uses files of the official full update package
+  PJZ110_16.0.9.402(CN01): this phone's own are in firmware/, those that are
+  the same on every device with this chip in the shared code's
+  firmware/vendor/sm8750/. pins/vendor-firmware.lock.toml and
+  pins/sensors.lock.toml record the partition, path, size and SHA-256 of
+  each. They are the same on every phone of this model; per-device
+  calibration is not included. drivers/camera/CameraShading.h and
+  Imx615Tables.h hold tables extracted from the camera modules of the same
+  package.
+
+The SPDX identifiers and upstream copyright notices are kept in the files.

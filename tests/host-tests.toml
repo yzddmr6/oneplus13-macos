@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# The host tests, in the format of the shared code's tests/host-tests.toml. $CORE is a git store that holds the commit
+# pins/core.lock.toml names.
+
+[[test]]
+name = "board"
+paths = ["board/", "pins/core.lock.toml"]
+needs = ["CORE"]
+run = '''
+git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" drivers | tar -xC "$OUT"
+board/tests/run.sh "$OUT"
+'''
+
+[[test]]
+name = "camera-front"
+paths = ["drivers/camera/", "board/board.toml", "pins/core.lock.toml"]
+needs = ["CORE"]
+run = '''
+git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" drivers | tar -xC "$OUT"
+drivers/camera/tests/run.sh "$OUT"
+'''
+
+[[test]]
+name = "touch"
+paths = ["drivers/touch/", "board/board.toml", "pins/core.lock.toml"]
+needs = ["CORE"]
+run = '''
+git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" drivers | tar -xC "$OUT"
+drivers/touch/tests/run.sh "$OUT"
+'''
+
+[[test]]
+name = "slider"
+paths = ["drivers/slider/"]
+run = "drivers/slider/tests/run.sh"
+
+[[test]]
+name = "tools"
+paths = ["tools/", "tests/test_tools.py", "board/board.toml", "pins/", "VERSION"]
+needs = ["CORE"]
+run = '''
+git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"
+SHARED="$OUT" python3 tests/test_tools.py
+'''
+
+[[test]]
+name = "vendor-firmware"
+paths = ["firmware/", "board/modules.toml", "pins/"]
+needs = ["CORE"]
+run = '''
+git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"
+BOARD_DIR="$PWD/board" python3 "$OUT/tests/build/test_vendor_firmware.py"
+'''

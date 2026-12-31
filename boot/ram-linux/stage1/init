@@ -1,0 +1,60 @@
+#!/ram-linux/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# Stage 1: start the real kernel with the phone's own device tree, which this bootloader never does (it runs an uploaded v4
+# image's kernel on the stock tree and ignores the image's ramdisk).
+# The chain is the one omamobile/omamobile (device/dodge/chainload at d21425d415d6) runs on this phone.
+# Nothing here opens a disk. Every restart from here on, a failure's or a watchdog's too, ends in the bootloader.
+export PATH=/ram-linux/bin
+mkdir -p /proc /sys /dev /run
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs tmpfs /run
+exec >/dev/kmsg 2>&1
+stop() {
+    echo "ram-linux: stage 1 stops: $1"
+    sleep 5
+    reboot -f
+}
+step() { handoff bar $((SCREEN)) $((SCREEN_STRIDE)) "$1"; }
+. /ram-linux/board
+
+step 1
+handoff reason $((SPMI_CORE)) $((SPMI_CONFIG)) $((SPMI_OBSERVER)) $((SPMI_CHANNELS)) $((REASON_PERIPHERAL)) \
+    $((REASON_REGISTER)) $((REASON_BOOTLOADER)) || echo 'ram-linux: a restart goes to Android'
+insmod /ram-linux/watchdog.ko || echo 'ram-linux: no hypervisor watchdog'
+mkdir -p /run/root/handoff/abl /run/root/handoff/last
+cd /run/root/handoff
+# Raw, before any driver can touch them: the ring of the last boot's console, and macOS's crash record.
+handoff save $((LOG)) $((LOG_CONSOLE)) last/console.raw
+handoff save $((LOG + LOG_CONSOLE)) $((LOG_CRASH)) last/crash.raw
+cat /sys/firmware/fdt >abl/fdt.dtb
+cat /proc/bootconfig >abl/bootconfig
+tr -d '\000' </proc/device-tree/chosen/bootargs >abl/cmdline
+cat /proc/iomem >abl/stage1-iomem
+
+# Who the phone is, for stage 2 and the installer: the bootloader gives these words in its arguments or in the bootconfig.
+identity=
+while IFS=' =' read -r key value; do
+    case "$key" in
+        oplusboot.prjname | oplusboot.serialno | androidboot.serialno) identity="$identity $key=$value" ;;
+    esac
+done <<EOF
+$(tr ' ' '\n' <abl/cmdline)
+$(tr -d '"' <abl/bootconfig)
+EOF
+
+handoff tree abl/fdt.dtb /ram-linux/phone.dtb /run/phone.dtb || stop 'no memory map'
+gunzip -c /ram-linux/Image.gz >/run/Image || stop 'no room for the kernel'
+step 2
+dmesg >abl/stage1.log
+# The kernel unpacks a second archive appended to the first.
+{ cat /ram-linux/initramfs.img && cd /run/root && find handoff | cpio -o -H newc; } >/run/initramfs.img ||
+    stop 'no room for the initramfs'
+# -c: kexec_file_load, which kexec tries first, would keep the stock device tree.
+# -i: no checksum of what was just loaded. It runs with the caches off and takes longer than the watchdog allows.
+kexec -c -i -l /run/Image --dtb=/run/phone.dtb --initrd=/run/initramfs.img --command-line="$(cat /ram-linux/cmdline)$identity" ||
+    stop 'kexec refused the kernel'
+step 3
+kexec -e -x
+stop 'kexec did not start'

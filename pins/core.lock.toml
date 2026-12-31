@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# The shared code this phone is built with: kernel, SoC drivers, firmware and image tools.
+[core]
+url = "https://github.com/yzddmr6/onepluspad-2pro-macos.git"
+branch = "dev"
+commit = "a10a5585157bc6facac1e76604b520352726ee49"

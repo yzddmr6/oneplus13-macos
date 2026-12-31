@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# Read by both stages.
+# The buffer the bootloader leaves on the screen: 1440 x 3168, 32 bits a pixel (dodge-ram-linux.dts, framebuffer).
+SCREEN=0xfc800000
+SCREEN_STRIDE=5760
+# The log area (dodge-ram-linux.dts, ramoops): the console ring, then the 128 KiB that hold macOS's crash record.
+LOG=0x880000000
+LOG_CONSOLE=0x40000
+LOG_CRASH=0x20000
+# USB identity, and the phone's end of the USB network; the host gets .2 by DHCP.
+USB_VENDOR=0x1d6b
+USB_PRODUCT=0x0104
+ADDRESS=192.168.79.1
+# Where the bootloader looks for the reason of a restart: the PMIC's SDAM at 0x7100 on SID 0, byte 0x48, bits 1 to 7
+# (pmk8550.dtsi, reboot-reason and mode-bootloader), behind the arbiter's registers (sm8750.dtsi, spmi@c400000).
+SPMI_CORE=0x0c400000
+SPMI_CONFIG=0x0c42d000
+SPMI_OBSERVER=0x0c440000
+SPMI_CHANNELS=0x0c500000
+REASON_PERIPHERAL=0x071
+REASON_REGISTER=0x48
+REASON_BOOTLOADER=0x04
+# Restart into the bootloader: when no host has come, and when one has been silent this long.
+WAIT_SECONDS=300
+SESSION_SECONDS=1800

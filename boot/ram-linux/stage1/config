@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Stage 1, on top of alldefconfig: memory, one processor and kexec. No storage, USB, regulator, clock or pstore driver, so
+# nothing on the phone changes before stage 2.
+CONFIG_LOCALVERSION="-ram-stage1"
+CONFIG_LOCALVERSION_AUTO=n
+CONFIG_EXPERT=y
+CONFIG_BLOCK=n
+CONFIG_INPUT=n
+CONFIG_VT=n
+CONFIG_HID_SUPPORT=n
+CONFIG_USB_SUPPORT=n
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_TMPFS=y
+CONFIG_DEVTMPFS=y
+CONFIG_STRICT_DEVMEM=n
+CONFIG_KEXEC=y
+CONFIG_KEXEC_FILE=n
+# kexec reads where memory starts from it.
+CONFIG_PROC_KCORE=y
+CONFIG_MODULES=y
+CONFIG_CRASH_DUMP=n
+CONFIG_PRINTK_TIME=y
+
+# The bootloader's own arguments are read from the device tree, not obeyed.
+# mem=1G            the kernel, and what kexec places, stay in the 1.3 GiB of memory below 4 GiB. The last boot's log is at
+#                   0x880000000; Android's device tree reserves it by size alone, and this kernel would put it elsewhere.
+# nr_cpus=1         the other processors reach stage 2 as the bootloader left them: off, with PSCI's defaults.
+# gicv3_nolpi       interrupt tables, once enabled, cannot move: stage 2 sets up its own.
+CONFIG_CMDLINE="rdinit=/ram-linux/init mem=1G nr_cpus=1 irqchip.gicv3_nolpi=1 printk.devkmsg=on panic=10 console=ttyAMA0"
+CONFIG_CMDLINE_FORCE=y
+CONFIG_BOOT_CONFIG=y
+CONFIG_BOOT_CONFIG_FORCE=y
+
+# No decompressor: the bootloader also hands over Android's ramdisk, which would unpack over this one.
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=n
+CONFIG_RD_BZIP2=n
+CONFIG_RD_LZMA=n
+CONFIG_RD_XZ=n
+CONFIG_RD_LZO=n
+CONFIG_RD_LZ4=n
+CONFIG_RD_ZSTD=n
+
+# Android's reusable pools take half a gigabyte below 4 GiB; as CMA they still serve user pages.
+CONFIG_CMA=y
+CONFIG_DMA_CMA=y
+CONFIG_CMA_SIZE_MBYTES=0
+
+# A console for the emulator run.
+CONFIG_ARM_AMBA=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y

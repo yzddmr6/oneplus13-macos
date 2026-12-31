@@ -1,0 +1,644 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# The stock sensor configuration the audio DSP reads, unchanged and the same on every phone of the model. Paths are relative to
+# firmware/sensors/, or to the core's firmware/vendor/sm8750/sensors/ if the file is the same on every device with this chip, in the
+# layout the core's drivers/soc/sensors/make-erhai-sensor-pack.py reads. The images are those of vendor-firmware.lock.toml. The files
+# whose soc_id names only other chips are left out: the DSP skips them.
+release = "PJZ110_16.0.9.402(CN01)"
+license = "LicenseRef-OnePlus-C34-Stock"
+
+[[file]]
+path = "sns_reg.conf"
+image = "vendor.img"
+member = "/etc/sensors/sns_reg_config"
+size = 608
+sha256 = "475c964bc19126f88696c2917cc5ea1924f1e210deb9c21aab8edced6a79b989"
+
+[[file]]
+path = "config/chre_dynamic_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/chre_dynamic_sensors.json"
+size = 935
+sha256 = "0e9f3147d8945b4c89d05ea62727248e5490b97a51c23e47c3f2c541986512ea"
+
+[[file]]
+path = "config/json.lst"
+image = "vendor.img"
+member = "/etc/sensors/config/json.lst"
+size = 3717
+sha256 = "2f8aff6d0f345b73ea188a76b5032d7c50895a7fd0d9a885e7f08445e752330a"
+
+[[file]]
+path = "config/pakala_bu52053nvx_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_bu52053nvx_0.json"
+size = 1860
+sha256 = "fd27a02f0b06b6f740b34e2c659a2fcca391f325eb285bc1761d5a04ca600e69"
+
+[[file]]
+path = "config/pakala_ccd_base.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_ccd_base.json"
+size = 353
+sha256 = "d2d9bb89c911a48e726f096d425a618b9b6a4f0db9bdac40d59ffab653772253"
+
+[[file]]
+path = "config/pakala_default_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_default_sensors.json"
+size = 5987
+sha256 = "457d6da7f58a38d7cd8926b86df6f5ac591520862a6062d5c48d10a1ccd32d73"
+
+[[file]]
+path = "config/pakala_dynamic_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_dynamic_sensors.json"
+size = 521
+sha256 = "8959b586a615a54c677503afd04d3078eee1fcb42843092443c8f3a7b8e0c051"
+
+[[file]]
+path = "config/pakala_fcal_mmc56x3x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_fcal_mmc56x3x_0.json"
+size = 2644
+sha256 = "4c3ef8ec6aede9f2805d42aa010e0c1dc90ab0b5acabcf97cb1514757fde7e78"
+
+[[file]]
+path = "config/pakala_irq.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_irq.json"
+size = 151
+sha256 = "9b5fb24566a631d121d7f56a1d9d6db82a3a1810564e75659f2768cf66d2ae5f"
+
+[[file]]
+path = "config/pakala_lps22df_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_lps22df_0.json"
+size = 3338
+sha256 = "4fba2cf4107c09e7a5aae88e70c2b2e12555cc5948ea3cf794b3050fd655400e"
+
+[[file]]
+path = "config/pakala_lsm6dso_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_lsm6dso_0.json"
+size = 7800
+sha256 = "337302b159f06629fbf7e00e25e6c0f66c2e9865642508a08803069662d3b4da"
+
+[[file]]
+path = "config/pakala_lsm6dso_1.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_lsm6dso_1.json"
+size = 7801
+sha256 = "bde799cb745335d6336a5a90eedfe8c29abc44547839b6fdd4143e180b530c89"
+
+[[file]]
+path = "config/pakala_mmc56x3x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_mmc56x3x_0.json"
+size = 1668
+sha256 = "0d8e21c0c8c73956981124be5dd2230495dbf6f9d6755ee5aaf7d1a37b086100"
+
+[[file]]
+path = "config/pakala_mtp_lsm6dso_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_mtp_lsm6dso_0.json"
+size = 385
+sha256 = "9e60d6bd04949f8bf773d4137858256babd612fb02f7e93440975ce9b38cb544"
+
+[[file]]
+path = "config/pakala_mtp_lsm6dso_1.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_mtp_lsm6dso_1.json"
+size = 385
+sha256 = "079ee8db82931ef2909937feb2c7c2dc8cfaf9a8f9dea82a539140c1a50c7888"
+
+[[file]]
+path = "config/pakala_mtp_mmc56x3x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_mtp_mmc56x3x_0.json"
+size = 396
+sha256 = "62a15c1ae187991eff6fdbf2f0168ca76a8c6ee05c74340aa0b92b85c04229e3"
+
+[[file]]
+path = "config/pakala_mtp_oplus_camera_aon.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_mtp_oplus_camera_aon.json"
+size = 1627
+sha256 = "396c6e52c14feaa390f01da9e60e83c8c50ae7a353df0634482e709bf786029e"
+
+[[file]]
+path = "config/pakala_power_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_power_0.json"
+size = 287
+sha256 = "64b43b3ffd436d3e21e08af8cd806e34079a6fdcaeed218eeffafa56c16b9982"
+
+[[file]]
+path = "config/pakala_qrd_default_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_qrd_default_sensors.json"
+size = 5885
+sha256 = "fed580a2f755712f56318680aefab378c2b81c4e0e0094e0156e2c0ed6445177"
+
+[[file]]
+path = "config/pakala_qrd_icm4x6xx_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_qrd_icm4x6xx_0.json"
+size = 7645
+sha256 = "b59b146f82126125ef7b3bed12ff3921fce6b27d8664e3d41a530c20c277b108"
+
+[[file]]
+path = "config/pakala_qrd_mmc56x3x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_qrd_mmc56x3x_0.json"
+size = 3003
+sha256 = "3c280a91bbbbe4d4baef886d5bcdbb49eadc13dd3a9e760983609999a66e6eca"
+
+[[file]]
+path = "config/pakala_qrd_tmd3765_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_qrd_tmd3765_0.json"
+size = 6060
+sha256 = "50cd8261335f6cad1e731147fe1e0f498ec7a9ea86b5c1e249bcff5d9ef35acc"
+
+[[file]]
+path = "config/pakala_sht4x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_sht4x_0.json"
+size = 2867
+sha256 = "a0252e5da2751fa9f97b64d324b7a725593ad4e262518754fa5b12d63c1d34d1"
+
+[[file]]
+path = "config/pakala_sx932x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_sx932x_0.json"
+size = 6990
+sha256 = "d593f299c6394f473aacce5cecbbb4fa6cbae5ad84da89a4effa96262da9edb5"
+
+[[file]]
+path = "config/pakala_tmd3765_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_tmd3765_0.json"
+size = 6091
+sha256 = "f7d3dad7060768cc30961004173a5916f8d3f28cf6b18371c352226d01f4f197"
+
+[[file]]
+path = "config/pakala_vertigo_lsm6dso_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_vertigo_lsm6dso_0.json"
+size = 387
+sha256 = "dbce44b4f2af46b9431a9285329e96a196e0d93f159fc6f75d4108c72ac845e8"
+
+[[file]]
+path = "config/pakala_vertigo_lsm6dso_1.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_vertigo_lsm6dso_1.json"
+size = 387
+sha256 = "91e363d44c8c21af9e30769ca830d982fc0c483b63112a3e5ba99d503fd2b832"
+
+[[file]]
+path = "config/pakala_vertigo_mmc56x3x_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/pakala_vertigo_mmc56x3x_0.json"
+size = 398
+sha256 = "5928c11195d69f75813ecd16f69b49fd2b71c7e6e1ff55d7303dc3657e23530a"
+
+[[file]]
+path = "config/qsh_camera_common.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_common.json"
+size = 11059
+sha256 = "12426c43e53914a05405d1d8d4789544e4cfef402a3cfa06e7c788e6634e03b2"
+
+[[file]]
+path = "config/qsh_camera_dodgefront_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_dodgefront_3.json"
+size = 8541
+sha256 = "92416c6837a6b7e7371dc3f10edf7ec903a0d88044eeff7fff31ebbbeb17d927"
+
+[[file]]
+path = "config/qsh_camera_hummerFront_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_hummerFront_3.json"
+size = 8568
+sha256 = "df09b225a9de9fb76c2f4b4546cba3b2a9ac943f975f5d89dcbeca0eb3e969ac"
+
+[[file]]
+path = "config/qsh_camera_imx480_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_imx480_3.json"
+size = 8441
+sha256 = "cd7a0d68d967a69e21c3be93931c866fa38613f6483f1a9545d1c7e8c2f9a849"
+
+[[file]]
+path = "config/qsh_camera_imx615_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_imx615_3.json"
+size = 8441
+sha256 = "463db1efd26275262d5dceca28b0bff9e723997413c92043df52c140ff01cc53"
+
+[[file]]
+path = "config/qsh_camera_imx688_6.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_imx688_6.json"
+size = 20147
+sha256 = "91f5a973311752440ee20ea52b4f8cc62a3c32201734c02d4c600e6d41b7d2a1"
+
+[[file]]
+path = "config/qsh_camera_ktmFront_2.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_ktmFront_2.json"
+size = 8473
+sha256 = "f6620ef67d6e11e37a81d4dcf7bbc090198cc54e72ae67996adf0c8e91e5c6d6"
+
+[[file]]
+path = "config/qsh_camera_ov32c4c_4.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_ov32c4c_4.json"
+size = 22774
+sha256 = "c646cd8b741ed2ccade7276e02e4284d0e1a3c2e45f43d2ea4a1e231cb1f2cc5"
+
+[[file]]
+path = "config/qsh_camera_paganiFront_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_paganiFront_3.json"
+size = 8566
+sha256 = "589eff3533f69afbc58456a7cdc75927d5930ea791389ba24efdce01fd30ff49"
+
+[[file]]
+path = "config/qsh_camera_paganiInFront_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_paganiInFront_3.json"
+size = 8633
+sha256 = "2e81b9aa7e34573461bb79763b7c767fe6b80bdf17812b820de92c58d2bb9767"
+
+[[file]]
+path = "config/qsh_camera_petrelfrontmain_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_petrelfrontmain_3.json"
+size = 8668
+sha256 = "963d04e341ec2f2ed242d97c1925b7114ad50e90a1a21447c9c3b2b331530b8e"
+
+[[file]]
+path = "config/qsh_camera_petrelfrontsub_4.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_petrelfrontsub_4.json"
+size = 8641
+sha256 = "d2b8929a6a2a60c51d8297679184a36a46bc252fa906b413a81cb28ac8af97d7"
+
+[[file]]
+path = "config/qsh_camera_zffront_3.json"
+image = "vendor.img"
+member = "/etc/sensors/config/qsh_camera_zffront_3.json"
+size = 9645
+sha256 = "98ba99b19a640985e98d485c6e0a915bf55f78b31dbc5ae3a326225ba3be93c0"
+
+[[file]]
+path = "config/sns_amd.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_amd.json"
+size = 484
+sha256 = "74a2615e2ed3f51b4d9f9b81f3ae9be3e85f9142b13e40277cbf2b076ecf56e9"
+
+[[file]]
+path = "config/sns_aont.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_aont.json"
+size = 141
+sha256 = "e5351978635f9346f2ba934dc18f7fc5f216916a072164414dfe26cf24e07399"
+
+[[file]]
+path = "config/sns_ccd_v1_0_amd.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v1_0_amd.json"
+size = 356
+sha256 = "b778afc07f0bc5c62c253ce0b9bfa56c26896587061fa6d27dae93a1cb7e63ed"
+
+[[file]]
+path = "config/sns_ccd_v3_1_walk.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v3_1_walk.json"
+size = 1295
+sha256 = "ac3ccc21be8e8e09d578bb9e5464e9d95423061786643500119e509cdebb4f81"
+
+[[file]]
+path = "config/sns_ccd_v4_0_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v4_0_sensors.json"
+size = 1134
+sha256 = "14ace9650f4a76dd2a58f29c4a6284dc5b0fa8ac37ef753dc1d28255ddbf993e"
+
+[[file]]
+path = "config/sns_ccd_v5_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v5_0.json"
+size = 1656
+sha256 = "f128a78cb37df5e411d216a801d2e1643f833416f5233a4491b6fac012a8fa99"
+
+[[file]]
+path = "config/sns_ccd_v5_1_te_cd_regs.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v5_1_te_cd_regs.json"
+size = 3114
+sha256 = "66e1d3b4f0c5b42f61bd2befa23d6d0eb1546388bc7511171c76f929e2af9049"
+
+[[file]]
+path = "config/sns_ccd_v6_0.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v6_0.json"
+size = 3228
+sha256 = "9a10869afe4af6defccc00140279eb2c4763d24006b3686f971281876a77fde9"
+
+[[file]]
+path = "config/sns_ccd_v6_0_sensors.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v6_0_sensors.json"
+size = 5941
+sha256 = "567bbae0634c2051fbf40deac117f81712257638d22e1b2fcb8217d2e01a77c3"
+
+[[file]]
+path = "config/sns_ccd_v6_0_te_cd_regs.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_ccd_v6_0_te_cd_regs.json"
+size = 18523
+sha256 = "c63c6edb1fadf6e13d93906d40efd16ea5881a29e4f89b6001cf1d14516635db"
+
+[[file]]
+path = "config/sns_cm.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_cm.json"
+size = 474
+sha256 = "087a8bbe637025b36064b85c69503ab2e740fa57de7be9e56b9c0297a6b07524"
+
+[[file]]
+path = "config/sns_dae.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_dae.json"
+size = 893
+sha256 = "4fa439f76cc4b1e80ad38b321d31567d515f9a2a3a4ede1fa7b651a1d1090f62"
+
+[[file]]
+path = "config/sns_device_orient.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_device_orient.json"
+size = 930
+sha256 = "06ff3e5497b3f6a1aacd7b9a2cb2126e48388d6b69d1717c8ac52d2f78f83327"
+
+[[file]]
+path = "config/sns_diag_filter.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_diag_filter.json"
+size = 6816
+sha256 = "e71990510239c70cbb00c4d9f41dcd2388101ce530c59c8f2921d2594c61570c"
+
+[[file]]
+path = "config/sns_direct_channel.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_direct_channel.json"
+size = 164
+sha256 = "4a6c1821edfb7b449edef4bf077f35920579f22af903d6512a4f858b364b33f6"
+
+[[file]]
+path = "config/sns_distance_bound.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_distance_bound.json"
+size = 861
+sha256 = "275153bbd7f12136993b245b3cbbf6bfff5e03fe829ca96347bfdb60f43ea781"
+
+[[file]]
+path = "config/sns_dpc.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_dpc.json"
+size = 649
+sha256 = "33f61f945586ff326d4d9d829c0811aa1e9e2034a15293a5329cba1f88e262a5"
+
+[[file]]
+path = "config/sns_flight_md.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_flight_md.json"
+size = 566
+sha256 = "02d7d941807667da63a60dded1fa3d51e7028d6a0234cc8080f30c5898803375"
+
+[[file]]
+path = "config/sns_fmv.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_fmv.json"
+size = 1419
+sha256 = "279e692880f131aa63f6a90d0c2cc1fbf4f514a116746d6ec938aff22271a2b7"
+
+[[file]]
+path = "config/sns_gyro_cal.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_gyro_cal.json"
+size = 628
+sha256 = "353f0f84a102283c57d15ac3498553ae3c5aa3d73fc3bfae415c9f58bcb43950"
+
+[[file]]
+path = "config/sns_mag_cal.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_mag_cal.json"
+size = 398
+sha256 = "a0ef57d2d5529b499c3a4d5029c2e1941fec1156915f07a604c609af2e52ebbe"
+
+[[file]]
+path = "config/sns_offbody_detect_phone.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_offbody_detect_phone.json"
+size = 173
+sha256 = "22c2fe309e4cf8e30931a70d96f9db3ea6b1c133fc73e58d156dd7688b3ce11f"
+
+[[file]]
+path = "config/sns_pedometer.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_pedometer.json"
+size = 797
+sha256 = "81abbec2a2fc877a55100cb7d56dcc19b63281f691d833aeda3ba008fe17eb29"
+
+[[file]]
+path = "config/sns_rmd.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_rmd.json"
+size = 575
+sha256 = "2704f0eb5fe7c2d0ed29ee18fe998021ff0ccacac97946ea3721c0c6f1b13740"
+
+[[file]]
+path = "config/sns_rotv.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_rotv.json"
+size = 531
+sha256 = "7a4ec41ff8b6f0e04665ccf575b5691c6f79258a4b87d879f1c0c54e889e8345"
+
+[[file]]
+path = "config/sns_smd.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_smd.json"
+size = 1033
+sha256 = "7b1c6157e5189bf01d8244faac8b9103a67024180714641ce3c5748465dea091"
+
+[[file]]
+path = "config/sns_tilt.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_tilt.json"
+size = 522
+sha256 = "b9530b5b384f85508605d2a12ef590d2c5b47b056672089deaca2980195dfcc6"
+
+[[file]]
+path = "config/sns_tilt_to_wake.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_tilt_to_wake.json"
+size = 1265
+sha256 = "b93a1dca32d9a6c4191a4c54fcc018cb9707efa018210ec40fe84cb0af8aa2f1"
+
+[[file]]
+path = "config/sns_transport_ppe.json"
+image = "vendor.img"
+member = "/etc/sensors/config/sns_transport_ppe.json"
+size = 432
+sha256 = "66f86daab35c70d5675adae5070bf4ca64cfc0d067b55807faf02b5068fbf914"
+
+[[file]]
+path = "odm-config/dodge_qrd_ois_system.json"
+image = "odm.img"
+member = "/etc/sensor/config/dodge_qrd_ois_system.json"
+size = 6261
+sha256 = "fb9bf90d5706919988601244791bfb771469419f02e0fd8b08b19f99b9a46b32"
+
+[[file]]
+path = "odm-config/json_list"
+image = "odm.img"
+member = "/etc/sensor/config/json_list"
+size = 528
+sha256 = "441d10b62990a45cf11e2f07f5b645b7a0be337cc394e6f8def985167451f9fb"
+
+[[file]]
+path = "odm-config/lux_aod.json"
+image = "odm.img"
+member = "/etc/sensor/config/lux_aod.json"
+size = 358
+sha256 = "ed21bcd8d0ae414497e6c8a2616b959b2897ea6e3b2780592289f3edf5421e43"
+
+[[file]]
+path = "odm-config/oplus_car_motion.json"
+image = "odm.img"
+member = "/etc/sensor/config/oplus_car_motion.json"
+size = 298
+sha256 = "2553613009c1889ea9c072637e78b1e58383ff860631dea97f7164ae87c484d5"
+
+[[file]]
+path = "odm-config/oplus_flight_detect.json"
+image = "odm.img"
+member = "/etc/sensor/config/oplus_flight_detect.json"
+size = 716
+sha256 = "2f9e6f8b42538bb024efa36c6d8e881f777c3b616e881c1902cad6cc3de2e456"
+
+[[file]]
+path = "odm-config/oplus_flight_scene.json"
+image = "odm.img"
+member = "/etc/sensor/config/oplus_flight_scene.json"
+size = 362
+sha256 = "dc48c72958db45f2b7bd9d99b55eb5fcfedcaec5c7377c63835256422f0bac91"
+
+[[file]]
+path = "odm-config/oplus_gyro_cal_0.json"
+image = "odm.img"
+member = "/etc/sensor/config/oplus_gyro_cal_0.json"
+size = 2826
+sha256 = "9f34abdd19fb071929671418a23e2a629d40bafd4d9a7909efb6b58a3750432a"
+
+[[file]]
+path = "odm-config/oplus_rotation_detect.json"
+image = "odm.img"
+member = "/etc/sensor/config/oplus_rotation_detect.json"
+size = 304
+sha256 = "c758b90b794755614128650c6f215771aa3eb22d1d81bdb68ec8d68447504d11"
+
+[[file]]
+path = "odm-config/pakala_mtp_ak09919.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_ak09919.json"
+size = 5987
+sha256 = "3cab574c7235c360822d3cf6e0702f331f2c983113db1fbf3cd6ea598487070e"
+
+[[file]]
+path = "odm-config/pakala_mtp_alsps.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_alsps.json"
+size = 5115
+sha256 = "4d0c91193ee74c88c0286e35e1f27f7a2aae5d55cbde8f613cb1207b1d4bae8c"
+
+[[file]]
+path = "odm-config/pakala_mtp_alsps_hw_tcs3720.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_alsps_hw_tcs3720.json"
+size = 10458
+sha256 = "89f27d6f80667bc8d463b24c9924bde515c3a56388298749f90172c8692674dd"
+
+[[file]]
+path = "odm-config/pakala_mtp_bmi26x.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_bmi26x.json"
+size = 8339
+sha256 = "2b94ff2ce6b96e722bf1042d43e78c1bb48c179b4ff7a6b136e0c6e7fdadda69"
+
+[[file]]
+path = "odm-config/pakala_mtp_cct_rear.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_cct_rear.json"
+size = 7409
+sha256 = "3bb0b8f4645627302e342774dc157c971374f288b71b420b7dabe2ca9373dcc5"
+
+[[file]]
+path = "odm-config/pakala_mtp_freefall.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_freefall.json"
+size = 1612
+sha256 = "2ad69ff0982e0b00f5ccbe7d1361154502881d1f05640e06ab2f5877ee90b30d"
+
+[[file]]
+path = "odm-config/pakala_mtp_oplus_lay.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_oplus_lay.json"
+size = 646
+sha256 = "dc6a11ae60273b92372bf1287b3a13c5836e0ec1ecff022d06b35dfd7cad1cf8"
+
+[[file]]
+path = "odm-config/pakala_mtp_oplus_measurement.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_oplus_measurement.json"
+size = 358
+sha256 = "5c1706421765e372674c3a4938a6ab6ab2d1f487588b82f1469437d01bc2ec2e"
+
+[[file]]
+path = "odm-config/pakala_mtp_oplus_shaking.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_oplus_shaking.json"
+size = 2995
+sha256 = "f917d72b195634480b7a97dfd5473feb84c009a24f5d530d2eb36c7f14d7f4ac"
+
+[[file]]
+path = "odm-config/pakala_mtp_oplus_smart_prox.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_oplus_smart_prox.json"
+size = 278
+sha256 = "aa464ed152a5cef35aed197b3e1853e12692b36f98317d656f48e5c4d49285f3"
+
+[[file]]
+path = "odm-config/pakala_mtp_pedometer_minute.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_pedometer_minute.json"
+size = 526
+sha256 = "bc8e8aad7047ddc4e08063075e29e385218058dfa70731ea01541aed6d8eb360"
+
+[[file]]
+path = "odm-config/pakala_mtp_pocket.json"
+image = "odm.img"
+member = "/etc/sensor/config/pakala_mtp_pocket.json"
+size = 690
+sha256 = "08bf140cc007506f59f9f9b900d0336800a2c8bc3488da9f7e102b676bfb6776"
+
+[[file]]
+path = "odm-config/sns_gyro_cal.json"
+image = "odm.img"
+member = "/etc/sensor/config/sns_gyro_cal.json"
+size = 593
+sha256 = "f5a9151d51d3e9696cafbebde2a3d7b09c73f8ffa448c78a18ab976b2c11fe47"

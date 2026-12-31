@@ -1,0 +1,114 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (c) 2026 yzddmr6
+# Stage 2: a root shell over USB, and what tools/install of onepluspad-2pro-macos works in: the serial channel and the commands of
+# its boot/installer. Every disk starts read-only; a command that writes opens it first. Watchdog, session deadline and serial
+# channel are those of boot/installer/init there.
+export PATH=/bin LC_ALL=C HOME=/run BOARD_DIR=/opt/erhai/board
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mount -t pstore pstore /sys/fs/pstore
+mount -t tmpfs tmpfs /run
+mount -t tmpfs tmpfs /tmp
+exec </dev/console >/dev/console 2>&1
+. /etc/board
+. /etc/installer-board
+# From stage 1: what the bootloader handed over (/run/abl) and the last boot's logs as they lay in memory (/run/last).
+mv /handoff/abl /handoff/last /run/
+cat /sys/fs/pstore/console-ramoops-0 >/run/last/console.txt 2>/dev/null
+# This kernel runs on a tree of our own; the bootloader's, with its memory map, is what the installer reads here.
+mount -o bind /run/abl/fdt.dtb /sys/firmware/fdt
+
+# Every whole disk goes read-only, its partitions with it, within a second of appearing, and they get their names. Opening the disk
+# waits until the kernel has read its partitions.
+mkdir -p /run/disks /dev/disk/by-partlabel
+(
+    while :; do
+        for disk in /sys/block/sd*; do
+            name=${disk##*/}
+            [ -b "/dev/$name" ] && [ ! -e "/run/disks/$name" ] && blockdev --setro "/dev/$name" || continue
+            for entry in "$disk/$name"*/uevent; do
+                label=$(sed -n 's/^PARTNAME=//p' "$entry")
+                node=${entry%/uevent}
+                [ -z "$label" ] || ln -s "/dev/${node##*/}" "/dev/disk/by-partlabel/$label"
+            done
+            : >"/run/disks/$name"
+        done
+        sleep 1
+    done
+) &
+# The session ends once no host has marked activity (installer-mark) for its time, unless a damaged partition table holds it open.
+installer-mark
+(
+    while sleep 10; do
+        read -r up _ </proc/uptime
+        read -r last </run/installer-active
+        limit=$WAIT_SECONDS
+        [ -e /run/installer-host ] && limit=$SESSION_SECONDS
+        [ -e /run/installer-hold ] || [ "$((${up%.*} - last))" -lt "$limit" ] || break
+    done
+    echo 'ram-linux: no host; restarting into the bootloader' >/dev/kmsg
+    reboot-bootloader
+) &
+for wd in /sys/class/watchdog/watchdog*; do
+    [ "$(cat "$wd/identity" 2>/dev/null)" = 'Gunyah Watchdog' ] && watchdog -T 30 -t 5 "/dev/${wd##*/}"
+done
+
+serial=$(tr ' ' '\n' </proc/cmdline | sed -n 's/^\(oplusboot\|androidboot\)\.serialno=//p' | head -n 1)
+echo "$serial" >/run/serial
+
+# The disks come up on their own as well; without them the shell still does, a minute later.
+i=0
+until [ -e /sys/class/udc/* ] && [ -L /dev/disk/by-partlabel/super ] && [ -L /dev/disk/by-partlabel/boot_a ] || [ "$i" -ge 60 ]; do
+    i=$((i + 1))
+    sleep 1
+done
+# $DISK is the disk with super, which no layout moves, and $DISK<n> its partition n while the table has one. Its sd name differs
+# between starts: the disks take one each as their probes finish.
+if super=$(readlink /dev/disk/by-partlabel/super); then
+    for n in '' $(seq 128); do ln -s "${super%%[0-9]*}$n" "$DISK$n"; done
+fi
+mount -t configfs configfs /sys/kernel/config
+g=/sys/kernel/config/usb_gadget/ram-linux
+mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409" "$g/functions/acm.GS0" "$g/functions/ncm.usb0"
+echo "$USB_VENDOR" >"$g/idVendor"
+echo "$USB_PRODUCT" >"$g/idProduct"
+# Interface associations: two functions of two interfaces each.
+echo 0xef >"$g/bDeviceClass"
+echo 0x02 >"$g/bDeviceSubClass"
+echo 0x01 >"$g/bDeviceProtocol"
+echo "${serial:-unknown}" >"$g/strings/0x409/serialnumber"
+# The name by which tools/installer's udev rule gives the host's user the port and keeps ModemManager from it.
+echo 'Erhai RAM installer' >"$g/strings/0x409/product"
+echo 'Linux USB gadget' >"$g/strings/0x409/manufacturer"
+echo 'Serial and network' >"$g/configs/c.1/strings/0x409/configuration"
+echo 100 >"$g/configs/c.1/MaxPower"
+echo 02:00:00:13:00:01 >"$g/functions/ncm.usb0/dev_addr"
+echo 02:00:00:13:00:02 >"$g/functions/ncm.usb0/host_addr"
+ln -s "$g/functions/acm.GS0" "$g/functions/ncm.usb0" "$g/configs/c.1/"
+set -- /sys/class/udc/*
+echo "${1##*/}" >"$g/UDC"
+
+ip link set lo up
+network() {
+    ip addr add "$ADDRESS/24" dev "$1"
+    ip link set "$1" up
+    # No router and no resolver: the host's own network stays as it is.
+    printf '%s\n' "start ${ADDRESS%.*}.2" "end ${ADDRESS%.*}.2" "interface $1" 'lease_file /run/leases' \
+        'option subnet 255.255.255.0' >/run/udhcpd.conf
+    : >/run/leases
+    udhcpd /run/udhcpd.conf
+}
+read -r name <"$g/functions/ncm.usb0/ifname"
+# An emulator has a network card in place of the USB interface.
+[ -e "/sys/class/net/$name" ] || name=eth0
+network "$name"
+# One shell command per connection: its line in, its output back, end of file when it is done.
+nc -ll -p 2323 -e ram-exec &
+echo "ram-linux: ready, serial ${serial:-unknown}"
+# The serial channel. PID 1 stays here; a host that reconnects gets a fresh server.
+while :; do
+    { stty raw -echo; installer-server; } </dev/ttyGS0 >/dev/ttyGS0 2>&1
+    sleep 1
+done

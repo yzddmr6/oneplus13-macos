@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# What the build takes from this board besides board.toml (tools/board.py of the core). Directories are relative to this file's.
+drivers = "../drivers"
+firmware = "../firmware"
+pins = "../pins"
+
+# Screen and log, touch, buttons, temperature limits, the disk, the GPU and video decoder, USB in both roles, Wi-Fi, which gets its
+# firmware from the running system, and Bluetooth, which reads its own from the phone's bluetooth partition. Each driver but the
+# first few waits for its boot argument. The charger and the battery gauge are behind the audio DSP, which ErhaiAdsp starts; these
+# two always run, and so does ErhaiBootMailbox, by which the desktop clears the boot menu's count of failed starts. Sm8750Dp drives
+# a display on the USB-C port. ErhaiAudio and ErhaiAudioOutput are the speakers, the microphones and that display's sound.
+# Sm8750Sensors, on the same DSP, is the light sensor and the accelerometer. DodgeSlider makes the alert slider a laptop's cover.
+# Sm8750Gunyah runs virtual machines on the phone's hypervisor. Sm8750Camera is the front camera (drivers/camera).
+modules = [
+    "ARMPlatformStandIn", "Sm8750Gpu", "Sm8750Thermal", "NativeUfs", "NativeRamBlock", "SoftwareAES", "Sm8750Video", "Sm8750Dpu",
+    "NativeGopDisplay", "ErhaiButtons", "Sm8750Policy", "Sm8750Dwc3", "DodgeTouch", "Sm8750Wifi", "Sm8750WifiEthernet", "Sm8750AirLink",
+    "Sm8750Bluetooth", "ErhaiAdsp", "ErhaiPower", "Sm8750UsbHost", "Sm8750Dp", "Sm8750UsbHostStackA2", "Sm8750XhciHost",
+    "ErhaiBootMailbox", "Sm8750Sensors", "ErhaiAudio", "ErhaiAudioOutput", "Sm8750Torch",
+    "DodgeSlider", "Sm8750Gunyah", "Sm8750Camera",
+]
+
+# The phone's own drivers: the directory in drivers, what its compile.py builds, and what it takes from the core or from drivers.
+[group.touch]
+modules = ["DodgeTouch"]
+uses = ["common", "drivers/common/touch"]
+
+[group.slider]
+modules = ["DodgeSlider"]
+uses = ["common"]
