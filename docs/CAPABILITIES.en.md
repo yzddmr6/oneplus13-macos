@@ -87,7 +87,7 @@ All of it is progressive 4:2:0 video. The SoC has no VP9 or AV1 encoder.
 | Scaling | Five HiDPI sizes: 720 × 1584, 630 × 1386, 540 × 1188, 450 × 990, 360 × 792 |
 | Automatic adjustment | Automatic brightness, Night Shift, rotation in four directions |
 | Pointer | Drawn by the display hardware; moving it does not redraw the desktop |
-| External display | One, extended or mirrored; up to 5120 × 2880 at 60 Hz or 2560 × 1440 at 144 Hz uncompressed; Display Stream Compression (DSC) for more, such as 3840 × 2160 at 120 Hz |
+| External display | One, extended or mirrored; up to 5120 × 2880 at 60 Hz or 2560 × 1440 at 144 Hz uncompressed; Display Stream Compression (DSC) for more, such as 3840 × 2160 at 120 Hz; the desktop can have another size than the display's resolution |
 | External display only | With an external display connected, the alert slider at the top turns off only the phone's display |
 
 ## Sound and camera

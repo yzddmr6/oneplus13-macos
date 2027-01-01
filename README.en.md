@@ -83,7 +83,7 @@ All captured on the phone; click one to enlarge it.
 | ✅ | USB-C devices | Keyboards, mice, flash drives, wired network and docks; the phone can power a device |
 | ✅ | Charging | 100 W with the phone's own charger; USB PD and ordinary chargers |
 | ✅ | Sleep | The power key, a charger and a scheduled time wake the phone |
-| ✅ | Torch | `erhai-torch on` and `erhai-torch off` in Terminal |
+| ✅ | Torch | A switch in the menu bar, or `erhai-torch on` and `erhai-torch off` in Terminal |
 | 🟡 | Camera | The front camera, for video calls; not the rear cameras yet |
 | ❌ | Cellular network | Use Android for calls, messages and mobile data |
 | ❌ | Fingerprint reader, NFC, infrared, vibration, wireless charging | Not supported yet |
