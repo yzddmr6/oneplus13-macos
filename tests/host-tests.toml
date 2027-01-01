@@ -30,6 +30,14 @@ drivers/touch/tests/run.sh "$OUT"
 '''
 
 [[test]]
+name = "ram-linux-tcm-v1"
+paths = ["drivers/touch/tcm_v1.h", "boot/ram-linux/touch/"]
+run = '''
+cc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/touch boot/ram-linux/touch/test_tcm_v1.c -o "$OUT/test_tcm_v1"
+"$OUT/test_tcm_v1"
+'''
+
+[[test]]
 name = "slider"
 paths = ["drivers/slider/"]
 run = "drivers/slider/tests/run.sh"

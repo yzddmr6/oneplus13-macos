@@ -1,38 +1,42 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent
 // Synaptics TouchComm, protocol version 1, over SPI: message framing, the commands that bring the controller up, and touch reports.
-// Written from the vendor driver's behaviour: synaptics_hbp/tcm in OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8750 at
-// d50b305f7da9 (core_v1.c, func_base.c, func_touch.c), called "vendor" below.
+// Protocol constants, framing, and report decoding live in tcm_v1.h, shared with boot/ram-linux/touch/s3910_touch.c.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "tcm_v1.h"
+
 namespace touchcom {
 
-constexpr uint8_t kMarker = 0xa5, kEnd = 0x5a, kContinued = 0x03;
-constexpr unsigned kHeaderBytes = 4;
-constexpr unsigned kReceiveTries = 10, kReceiveRetryMs = 5;   // vendor: syna_tcm_v1_read
-constexpr uint32_t kResponseMs = 3000;                        // vendor: CMD_RESPONSE_TIMEOUT_MS
-constexpr unsigned kNudgeUs = 100;                            // wuxianlin/hakios_devices_dodge a13be6fe2f, read on the phone
-constexpr unsigned kMaxObjects = 16;
-constexpr uint8_t kModeApplication = 0x01;
+constexpr uint8_t kMarker = TCM_MARKER, kEnd = TCM_END, kContinued = TCM_CONTINUED;
+constexpr unsigned kHeaderBytes = TCM_HEADER_BYTES;
+constexpr unsigned kReceiveTries = TCM_RECEIVE_TRIES, kReceiveRetryMs = TCM_RECEIVE_RETRY_MS;
+constexpr uint32_t kResponseMs = TCM_RESPONSE_MS;
+constexpr unsigned kNudgeUs = TCM_NUDGE_US;
+constexpr unsigned kMaxObjects = TCM_MAX_OBJECTS;
+constexpr uint8_t kModeApplication = TCM_MODE_APPLICATION;
 
-enum Code : uint8_t { kIdle = 0x00, kOk = 0x01, kIdentifyReport = 0x10, kTouchReport = 0x11 };
+enum Code : uint8_t {
+  kIdle = TCM_CODE_IDLE,
+  kOk = TCM_CODE_OK,
+  kIdentifyReport = TCM_REPORT_IDENTIFY,
+  kTouchReport = TCM_REPORT_TOUCH,
+};
 constexpr bool isReport(uint8_t code) { return code >= kIdentifyReport; }
 
 enum Command : uint8_t {
-  kIdentify = 0x02,
-  kEnableReport = 0x05,
-  kNudge = 0x07,               // vendor: the byte syna_tcm_detect_device sends before the first read
-  kGetAppInfo = 0x20,
-  kSetDynamicConfig = 0x24,
-  kGetReportConfig = 0x25,
-  kEnterDeepSleep = 0x2c,
+  kIdentify = TCM_CMD_IDENTIFY,
+  kEnableReport = TCM_CMD_ENABLE_REPORT,
+  kNudge = TCM_CMD_NUDGE,
+  kGetAppInfo = TCM_CMD_GET_APP_INFO,
+  kSetDynamicConfig = TCM_CMD_SET_DYNAMIC_CONFIG,
+  kGetReportConfig = TCM_CMD_GET_REPORT_CONFIG,
+  kEnterDeepSleep = TCM_CMD_ENTER_DEEP_SLEEP,
 };
 
-// The phone's S3910 driver (oplus_touchscreen_v2/Synaptics/Syna_tcm_S3910): DC_SET_REPORT_FRE, 3 = 240 Hz, which the phone's own device
-// tree picks for 90 and 120 Hz (dodge-oplus-tp-23821.dtsi fps_report_rate).
-constexpr uint8_t kReportRateField = 0xe6, kReportRate240 = 3;
+constexpr uint8_t kReportRateField = TCM_DC_REPORT_RATE, kReportRate240 = TCM_REPORT_RATE_240;
 
 constexpr uint16_t le16(const uint8_t *p) { return uint16_t(p[0] | p[1] << 8); }
 
@@ -43,12 +47,12 @@ struct Identity {
 
   bool parse(const uint8_t *p, size_t n)
   {
-    if (n < 24) return false;
-    version = p[0];
-    mode = p[1];
-    for (unsigned i = 0; i < 16; ++i) part[i] = p[2 + i] >= 0x20 && p[2 + i] < 0x7f ? char(p[2 + i]) : 0;
-    part[16] = 0;
-    build = uint32_t(le16(p + 18)) | uint32_t(le16(p + 20)) << 16;
+    tcm_identity id = {};
+    if (!tcm_parse_identity(p, n, &id)) return false;
+    version = id.version;
+    mode = id.mode;
+    memcpy(part, id.part, sizeof part);
+    build = id.build;
     return true;
   }
 };
@@ -58,19 +62,34 @@ struct AppInfo {
 
   bool parse(const uint8_t *p, size_t n)
   {
-    if (n < 44) return false;
-    status = le16(p + 2);
-    maxX = le16(p + 32);
-    maxY = le16(p + 34);
-    objects = le16(p + 36);
-    rows = le16(p + 40);
-    columns = le16(p + 42);
+    tcm_app_info info = {};
+    if (!tcm_parse_app_info(p, n, &info)) return false;
+    status = info.status;
+    maxX = info.max_x;
+    maxY = info.max_y;
+    objects = info.objects;
+    rows = info.rows;
+    columns = info.columns;
     return true;
   }
-  bool usable() const { return !status && maxX && maxY && objects && objects <= kMaxObjects; }
+  bool usable() const
+  {
+    const tcm_app_info info = {status, maxX, maxY, objects, rows, columns};
+    return tcm_app_info_usable(&info) != 0;
+  }
 };
 
-enum Kind : uint8_t { kLift = 0, kFinger = 1, kGloved = 2, kStylus = 3, kEraser = 4, kSmall = 5, kPalm = 6, kEdge = 8, kHover = 9 };
+enum Kind : uint8_t {
+  kLift = TCM_KIND_LIFT,
+  kFinger = TCM_KIND_FINGER,
+  kGloved = TCM_KIND_GLOVED,
+  kStylus = TCM_KIND_STYLUS,
+  kEraser = TCM_KIND_ERASER,
+  kSmall = TCM_KIND_SMALL,
+  kPalm = TCM_KIND_PALM,
+  kEdge = TCM_KIND_EDGE,
+  kHover = TCM_KIND_HOVER,
+};
 constexpr bool touches(uint8_t kind) { return (kind >= kFinger && kind <= kPalm) || kind == kEdge; }
 
 struct Contact {
@@ -92,108 +111,32 @@ public:
   // Takes a configuration only if every report made from it can be read: it ends, and its one loop has all that a contact needs.
   bool load(const uint8_t *p, size_t n)
   {
+    tcm_report_config cfg = {};
     length = 0;
-    unsigned loops = 0, seen = 0;
-    bool inLoop = false;
-    for (size_t i = 0; i < n;) {
-      const uint8_t code = p[i++];
-      if (code == kConfigEnd) {
-        if (inLoop || loops != 1 || seen != 0xf || i > sizeof bytes) return false;
-        memcpy(bytes, p, i);
-        length = uint16_t(i);
-        return true;
-      }
-      if (code == kEachActive || code == kEachObject) {
-        if (inLoop) return false;
-        inLoop = true;
-        ++loops;
-        continue;
-      }
-      if (code == kEachEnd) {
-        if (!inLoop) return false;
-        inLoop = false;
-        continue;
-      }
-      if (code == kPad) continue;
-      if (i == n) return false;
-      const uint8_t width = p[i++];
-      const bool value = width >= 1 && width <= 32;
-      if (code == kActiveCount && (inLoop || loops || !value)) return false;
-      if (code >= kIndex && code <= kY) {
-        if (!inLoop || !value) return false;
-        seen |= 1u << (code - kIndex);
-      }
-    }
-    return false;
+    if (!tcm_config_load(&cfg, p, n)) return false;
+    memcpy(bytes, cfg.bytes, cfg.length);
+    length = cfg.length;
+    return true;
   }
 
   // False: the report does not fit the configuration, and says nothing about the fingers.
   bool decode(const uint8_t *report, size_t n, unsigned objects, Touch &out) const
   {
+    tcm_report_config cfg = {};
+    tcm_touch decoded = {};
     out.count = 0;
-    const size_t end = n * 8;
-    size_t at = 0;
-    uint32_t left = 0, used = 0;
-    unsigned loop = 0;
-    bool counted = false, uncountedLoop = false;
-    uint32_t active = 0;
-    Contact now = {};
-    for (unsigned i = 0; i < length;) {
-      const uint8_t code = bytes[i++];
-      switch (code) {
-      case kConfigEnd: return true;
-      case kEachActive:
-      case kEachObject:
-        uncountedLoop = code == kEachActive && !counted;
-        left = code == kEachObject ? objects : active;
-        // Without a count the list runs to the end of the report; less than a byte is its padding.
-        if (uncountedLoop) left = end - at >= 8;
-        if (!left) return true;
-        loop = i;
-        now = {};
-        continue;
-      case kEachEnd:
-        if (touches(now.kind)) {
-          if (now.index >= objects || (used & 1u << now.index)) return false;
-          used |= 1u << now.index;
-          out.contact[out.count++] = now;
-        }
-        if (uncountedLoop ? end - at < 8 : !--left) return true;
-        now = {};
-        i = loop;
-        continue;
-      case kPad: at = (at + 7) & ~size_t(7); continue;
-      default: break;
-      }
-      const uint8_t width = bytes[i++];
-      if (width > end - at) return false;
-      const uint32_t value = width <= 32 ? bits(report, at, width) : 0;
-      at += width;
-      switch (code) {
-      case kActiveCount: counted = true; active = value; break;
-      case kIndex:
-        if (value >= objects) return false;
-        now.index = uint8_t(value);
-        break;
-      case kClass: now.kind = value <= 0xff ? uint8_t(value) : uint8_t(kLift); break;
-      case kX: now.x = value; break;
-      case kY: now.y = value; break;
-      default: break;
-      }
+    if (length > sizeof cfg.bytes) return false;
+    memcpy(cfg.bytes, bytes, length);
+    cfg.length = length;
+    if (!tcm_config_decode(&cfg, report, n, objects, &decoded)) return false;
+    out.count = decoded.count;
+    for (unsigned i = 0; i < decoded.count; ++i) {
+      out.contact[i].index = decoded.contact[i].index;
+      out.contact[i].kind = decoded.contact[i].kind;
+      out.contact[i].x = decoded.contact[i].x;
+      out.contact[i].y = decoded.contact[i].y;
     }
-    return false;
-  }
-
-private:
-  enum : uint8_t {
-    kConfigEnd = 0x00, kEachActive = 0x01, kEachObject = 0x02, kEachEnd = 0x03, kPad = 0x04,
-    kIndex = 0x06, kClass = 0x07, kX = 0x08, kY = 0x09, kActiveCount = 0x18,
-  };
-  static uint32_t bits(const uint8_t *p, size_t at, unsigned width)
-  {
-    uint32_t v = 0;
-    for (unsigned b = 0; b < width; ++b, ++at) v |= uint32_t(p[at >> 3] >> (at & 7) & 1) << b;
-    return v;
+    return true;
   }
 };
 
