@@ -16,10 +16,10 @@ The installation runs on a computer: `tools/build` assembles the installation pa
 | --- | --- |
 | Model | Chinese OnePlus 13 (PJZ110), any memory and storage size. The installer refuses models of other regions |
 | Bootloader | Unlocked. Unlocking erases the phone; this project does not explain how to do it |
-| System | ColorOS 16.0.9.402 |
+| System | ColorOS 16.0.9.402 or 16.0.10.501 |
 | Active slot | A. `fastboot getvar current-slot` prints `a` |
 
-If the system version differs, or the active slot is B, as on many phones that took a system update, install the official full package of 16.0.9.402 in Android under Settings → Software update → Local install. The system is written to the other slot and starts from it. Then check the active slot again.
+If the system version differs, or the active slot is B, as on many phones that took a system update, install the official full package of 16.0.9.402 or 16.0.10.501 in Android under Settings → Software update → Local install. The system is written to the other slot and starts from it. Then check the active slot again.
 
 > [!WARNING]
 > Do not switch the active slot with `fastboot --set-active`, and do not flash single partitions such as `modem`, `tz` or `abl`. The other slot may hold older firmware. Below the phone's anti-rollback version, the phone no longer starts and cannot be repaired at home. Do not update to ColorOS 17 either.

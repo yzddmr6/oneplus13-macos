@@ -13,3 +13,15 @@ dsp = { bytes = 67108864, sha256 = "2d53259c489d339a4cc384ff42f88489ab7ad96ff537
 tz = { bytes = 4173824, sha256 = "efce1bb0a7758712625bff046034e31d5ccdc69ea10ceca249073d7f9d190567" }
 hyp = { bytes = 1744896, sha256 = "5478a702f3ddfaf2df61b0682f10a3ac10869ab28f39f2e61d73d2cbb61221a1" }
 aop = { bytes = 372736, sha256 = "bd7bdcef85e3dd1d51afcde69aebc076e29b76fb8e758e5de92de742ffcf1b45" }
+
+[[release]]
+version = "16.0.10.501"
+package = "PJZ110_16.0.10.501(CN01), component-ota/26/08/04/91c1fa14c96d4765815e9434dbc4a6a6.zip of OPPO's update server, which signs each address"
+
+[release.partition]
+modem = { bytes = 248754176, sha256 = "6479ae0460273ac9b88c588a6302c4ca94dd0396f6d3a5e4aca20814a31dd5da" }
+bluetooth = { bytes = 5402624, sha256 = "b1e47cf5ac2ccecaf1f97c8a99dfe9d794f65d25343915680f5999847c60532b" }
+dsp = { bytes = 67108864, sha256 = "2d53259c489d339a4cc384ff42f88489ab7ad96ff537ed70f09f3b4680b641f7" }
+tz = { bytes = 4173824, sha256 = "033012c33f6f7b114f15a7e529fa6d5529a93f1aadf958ace9f94bb4cc65a169" }
+hyp = { bytes = 1744896, sha256 = "bf73df9dd90682a7f049ce7dbc8b11793a4185d649a9f4d8fd56d48457e3d859" }
+aop = { bytes = 372736, sha256 = "a57e53b2fcb2ff602572ac8ae968a3f4b8484b15ebde1ae82c8f7cdb61df8739" }

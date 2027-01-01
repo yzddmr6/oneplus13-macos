@@ -93,11 +93,11 @@ All captured on the phone; click one to enlarge it.
 
 ### Preparation
 
-- A Chinese OnePlus 13 (PJZ110) with an unlocked bootloader, on ColorOS 16.0.9.402, with slot A active
+- A Chinese OnePlus 13 (PJZ110) with an unlocked bootloader, on ColorOS 16.0.9.402 or 16.0.10.501, with slot A active
 - An x86_64 Linux computer that can use KVM, with 60 GiB of free space, and a USB-C data cable
 - A network connection: about 13 GiB of system files come from Apple's servers; no Apple Account is needed
 
-> Installing **erases all user data of Android**. If the version differs or slot B is active, install the official full package of 16.0.9.402 locally in Android; do not switch the active slot by command and do not flash single partitions. Do not take Android system updates afterwards.
+> Installing **erases all user data of Android**. If the version differs or slot B is active, install the official full package of 16.0.9.402 or 16.0.10.501 locally in Android; do not switch the active slot by command and do not flash single partitions. Do not take Android system updates afterwards.
 
 ### Steps
 

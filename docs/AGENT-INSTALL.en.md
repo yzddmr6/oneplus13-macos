@@ -21,7 +21,7 @@ For AI assistants that help a user install, update or restore a OnePlus 13 (PJZ1
 ## Step 0: ask
 
 1. **What to do**: install, update, continue an interrupted installation, or restore Android.
-2. **Model and system version**: it has to be the Chinese PJZ110 with ColorOS 16.0.9.402.
+2. **Model and system version**: it has to be the Chinese PJZ110 with ColorOS 16.0.9.402 or 16.0.10.501.
 3. **How much Android keeps**: two fifths by default, at least 16 GiB.
 4. **Account, language and region**: the defaults are a public account, Simplified Chinese and China's Wi‑Fi rules. To change them, write a file as described in [Build](BUILD.en.md#your-own-account-language-and-region) and add `--recipe` when assembling.
 5. **If the project is already installed**: where the `--work` directory of that time is. Restoring Android needs the `backup` in it.
