@@ -1,48 +1,49 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause-Patent
-"""Build the RAM Linux: a root shell on the phone over USB that writes no partition by itself (fastboot boot ram-linux.img), and the
-environment tools/install of onepluspad-2pro-macos works in. The image is sealed to fill boot_a, where an installation keeps it
-until macOS's own is there.
+"""Build the OnePlus 13 on-device installer environment (installer.img, also written as ram-linux.img):
+a two-stage Android v4 boot image sealed to fill boot_a (96 MiB), plus the Stage 2 files (esp/{Image,initramfs.img,
+erhai.dtb,cmdline}) that UniXNU's "Install and update" menu entry boots directly.
 
-The bootloader starts an uploaded v4 image's kernel on the stock device tree and ignores the image's ramdisk. So the image is
-stage 1 alone: a small kernel with everything built in, which starts the released Linux kernel of onepluspad-2pro-macos,
-unchanged, on the phone's device tree with the memory map the bootloader reported.
-Needs an x86_64 Linux host with gcc-aarch64-linux-gnu, make, flex, bison, bc, cpp and xz.
+Stage 1 is a small kernel with an embedded initramfs that kexecs Stage 2 (the released Linux kernel of
+onepluspad-2pro-macos with dodge-ram-linux.dts, WCN7860 Wi-Fi, Synaptics S3910 touch, APFS tools, Python 3.12,
+and the LVGL touch UI erhai-installer-ui). Stage 2's common rootfs is populated by the shared core's
+tools/installer-build (populate_rootfs and smoke).
 """
 import argparse
 import base64
+import fnmatch
 import gzip
+import hashlib
+import json
+import lzma
 import os
 from pathlib import Path
-import re
 import runpy
 import shutil
 import struct
 import subprocess
 import tarfile
+import tempfile
 import tomllib
 
 HERE = Path(__file__).resolve().parent
+OP13 = HERE.parents[1]
+BOARD = OP13 / 'board'
 CROSS = 'aarch64-linux-gnu-'
-BOARD = HERE.parents[1] / 'board'
 INSTALLER = 'erhai.installer=1'   # by this word tools/install knows its environment, running and in boot_a
 CMDLINE = (f'rdinit=/init {INSTALLER} console=tty0 panic=10 softlockup_panic=1 '
            # Deep idle stays off, so the hypervisor does not freeze the watchdog while the phone idles.
            'cpuidle.off=1 '
-           # Leave what the bootloader has running for the screen.
-           'clk_ignore_unused pd_ignore_unused')
-PACKAGES = ('busybox-static', 'gdisk', 'libc6', 'libexpat1', 'libgcc-s1', 'libpopt0', 'libpython3.12-minimal',
-            'libpython3.12-stdlib', 'libstdc++6', 'libuuid1', 'python3.12-minimal', 'zlib1g')
-# What the shared code's boot/installer/device and tools/installer/boot_slot.py run, at the paths of the shared code.
-SOURCES = ('tools/board.py', 'tools/installer/boot_slot.py', 'tools/installer/slots.py', 'tools/installer/layout.py',
-           'tools/installer/gpt_write.py', 'tools/installer/transport.py', 'tools/installer/sparse.py',
-           'tools/build-support/avbtool.py', 'boot/menu/config.py')
-PYTHON_MODULES = ('mmap', 'termios')   # of those in lib-dynload
+           # Leave what the bootloader has running for the screen; let async probes finish.
+           'clk_ignore_unused pd_ignore_unused deferred_probe_timeout=-1')
 STAGE1_APPLETS = 'sh mount mkdir cat tr cp find cpio gunzip dmesg insmod sleep reboot'
-STAGE2_APPLETS = ('sh awk base64 basename blockdev cat chmod cmp cp cpio cut date dd df dirname dmesg du echo env false find free '
-                  'grep gunzip gzip head hexdump insmod ip kill ln ls lsmod md5sum mkdir mkfifo mktemp mount mountpoint mv nc od pidof '
-                  'printf ps readlink reboot rm sed seq sh sha256sum sleep sort stat strings stty sync tail tar tee test timeout '
-                  'touch tr true udhcpd umount uname uniq uptime watchdog wc xargs xxd')
+# Files copied from oneplus13-macos into /opt/erhai/board-repo so BOARD_DIR=/opt/erhai/board-repo/board
+# resolves VERSION, NOTICE, LICENSE, LICENSES, board/, pins/, firmware/, GPU StockFirmware.h, and driver metadata.
+BOARD_SOURCES = ('VERSION', 'NOTICE', 'LICENSE', 'LICENSES', 'board', 'pins', 'firmware', 'drivers/gpu/StockFirmware.h')
+DRIVER_FILES = ('*.json', 'ORIGIN.toml', 'LICENSE', 'NOTICE', 'NOTICE.md')
+# WCN7860 Linux ath12k firmware files taken from the released v1.0.2 setup ramdisk (matched to its ath12k driver).
+# Board calibration (board.bin) and regulatory database (regdb.bin) come from oneplus13-macos/firmware/WCN7860/.
+ATH12K_FROM_RAMDISK = ('amss.bin', 'm3.bin', 'aux_ucode.bin', 'qdss.cfg')
 
 
 def run(*args, **kwargs):
@@ -50,27 +51,18 @@ def run(*args, **kwargs):
 
 
 def programs(root, busybox, applets):
-    (root / 'bin').mkdir(parents=True)
+    (root / 'bin').mkdir(parents=True, exist_ok=True)
     shutil.copy2(busybox, root / 'bin/busybox')
     for name in dict.fromkeys(applets.split()):
-        (root / 'bin' / name).symlink_to('busybox')
+        link = root / 'bin' / name
+        if not link.exists() and not link.is_symlink():
+            link.symlink_to('busybox')
 
 
-def install(source, target, mode=0o755):
+def install_file(source, target, mode=0o755):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
     target.chmod(mode)
-
-
-def libraries(packages, program, target):
-    """Copy what PROGRAM needs to start, its loader included, from the unpacked PACKAGES."""
-    report = subprocess.run([CROSS + 'readelf', '-ldW', program], check=True, capture_output=True, text=True).stdout
-    for name in re.findall(r'interpreter: /lib/(\S+)\]|library: \[([^]]+)\]', report):
-        name = name[0] or name[1]
-        if not (target / name).exists():
-            source = next(p for d in ('lib', 'usr/lib') if (p := packages / d / 'aarch64-linux-gnu' / name).exists())
-            install(source, target / name)
-            libraries(packages, source, target)
 
 
 def boot_image(kernel):
@@ -81,156 +73,323 @@ def boot_image(kernel):
     return header.ljust(4096, b'\0') + kernel + bytes(-len(kernel) % 4096)
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--core', type=Path, required=True, help='a checkout of onepluspad-2pro-macos')
-    p.add_argument('--inputs', type=Path, required=True, help='directory with (or for) the pinned downloads')
-    p.add_argument('--work', type=Path, required=True, help='build directory; it receives ram-linux.img')
-    p.add_argument('--jobs', type=int, default=os.cpu_count())
-    p.add_argument('--dtb', type=Path, help='test: this device tree instead of the phone\'s')
-    p.add_argument('--append', default='', help='test: more arguments for the second kernel')
-    args = p.parse_args()
-    core, work, inputs = (d.resolve() for d in (args.core, args.work, args.inputs))
-    for d in (work, inputs):
-        d.mkdir(parents=True, exist_ok=True)
-    os.environ['BOARD_DIR'] = str(BOARD)
-    tools = runpy.run_path(str(core / 'tools/build'))
+def collect_board_sources(core):
+    """Files of oneplus13-macos placed under /opt/erhai/board-repo."""
+    pc = runpy.run_path(str(core / 'tools/build-support/product_cache.py'))
+    files = []
+    for rel in BOARD_SOURCES:
+        path = OP13 / rel
+        if path.is_file():
+            files.append(path)
+        elif path.is_dir():
+            files += [f for f in pc['sources'](path) if not fnmatch.fnmatchcase(f.name, 'test_*.py')]
+    for pattern in DRIVER_FILES:
+        files += pc['sources'](OP13 / 'drivers', pattern)
+    return sorted(set(files))
+
+
+def native_dodge(work):
+    """Container step: build Stage 2 rootfs via core's populate_rootfs(), verify with runnable()+smoke(), build Stage 1
+    kernel with embedded Stage 2 payload, seal installer.img (v4, 96 MiB), and emit esp/ + build.json."""
+    core = Path('/project')
+    op13 = Path('/op13')
+    here = op13 / 'boot/ram-linux'
+    options = json.loads((work / 'options.json').read_text())
+    os.environ['BOARD_DIR'] = str(op13 / 'board')
+    ib = runpy.run_path(str(core / 'tools/installer-build'))
     hook = runpy.run_path(str(core / 'tools/boot-hook.py'))
-    environment = runpy.run_path(str(core / 'tools/installer-build'))
-    linux = tools['PIN']['linux_boot']
-    env = {**os.environ, 'ARCH': 'arm64', 'CROSS_COMPILE': CROSS, 'KBUILD_BUILD_USER': 'ram-linux',
-           'KBUILD_BUILD_HOST': 'ram-linux', 'KBUILD_BUILD_TIMESTAMP': 'Thu Jan  1 00:00:00 UTC 1970',
-           'KBUILD_BUILD_VERSION': '1'}
-
-    # Inputs: the released kernel, its source for stage 1 and the device tree, BusyBox, sgdisk with its libraries, and kexec.
-    image = tools['linux_release'](inputs, work)['kernel']
+    layout_mod = runpy.run_path(str(core / 'tools/installer/layout.py'))
+    identity = runpy.run_path(str(core / 'tools/project_identity.py'))
+    sysroot = work / 'sysroot'
+    build_sysroot = work / 'build-sysroot'
     source = work / 'linux'
-    tools['checkout']('linux', dict(url=linux['source'], commit=linux['commit']), inputs, source)
-    extract = runpy.run_path(str(core / 'tools/build-support/deb_extract.py'))['extract']
-    packages = work / 'packages'
-    shutil.rmtree(packages, ignore_errors=True)
-    for deb in tomllib.loads((core / 'pins/installer.lock.toml').read_text())['deb']:
-        if deb['name'] in PACKAGES:
-            tools['stage_file'](deb, inputs, work / deb['filename'])
-            extract(work / deb['filename'], packages)
-    busybox = packages / 'usr/bin/busybox'
-    kexec = work / 'kexec-tools-2.0.32'
-    if not (kexec / 'build/sbin/kexec').exists():
-        pin = tomllib.loads((HERE / 'inputs.toml').read_text())['kexec']
-        tools['stage_file'](pin, inputs, work / pin['filename'])
-        with tarfile.open(work / pin['filename']) as archive:
-            archive.extractall(work, filter='data')
-        run('./configure', f'--host={CROSS[:-1]}', '--without-zlib', '--without-lzma', '--without-xen', 'CFLAGS=-O2',
-            'LDFLAGS=-static', cwd=kexec, stdout=subprocess.DEVNULL)
-        run('make', 'build/sbin/kexec', cwd=kexec, stdout=subprocess.DEVNULL)
-        run(CROSS + 'strip', kexec / 'build/sbin/kexec')
+    jobs = str(options['jobs'])
+    os.environ['PATH'] = f'{work}/tools/usr/bin:' + os.environ['PATH']
 
-    # The stage-1 kernel's configuration; its build tree also gives dtc.
+    # 1. Stage 1 kernel configuration + dtc (needed to compile dodge-ram-linux.dts for Stage 2's erhai-installer.json).
+    k_env = {**os.environ, 'ARCH': 'arm64', 'CROSS_COMPILE': CROSS, 'KBUILD_BUILD_USER': 'ram-linux',
+             'KBUILD_BUILD_HOST': 'ram-linux', 'KBUILD_BUILD_TIMESTAMP': 'Thu Jan  1 00:00:00 UTC 1970',
+             'KBUILD_BUILD_VERSION': '1'}
     obj = work / 'stage1-kernel'
     obj.mkdir(exist_ok=True)
     ramdisk = work / 'stage1.cpio'
-    fragment = (HERE / 'stage1/config').read_text() + \
+    fragment = (here / 'stage1/config').read_text() + \
         f'CONFIG_INITRAMFS_SOURCE="{ramdisk}"\nCONFIG_INITRAMFS_COMPRESSION_NONE=y\n'
-    make = ['make', '-s', '-C', source, f'O={obj}', f'-j{args.jobs}']
-    if not (work / 'stage1.config').exists() or (work / 'stage1.config').read_text() != fragment:
-        (work / 'stage1.config').write_text(fragment)
-        run(*make, 'alldefconfig', env={**env, 'KCONFIG_ALLCONFIG': str(work / 'stage1.config')})
+    make = ['make', '-s', '-C', source, f'O={obj}', f'-j{jobs}']
+    (work / 'stage1.config').write_text(fragment)
+    run(*make, 'alldefconfig', env={**k_env, 'KCONFIG_ALLCONFIG': str(work / 'stage1.config')})
     got = set((obj / '.config').read_text().splitlines())
     for line in fragment.splitlines():
         name, sep, value = line.partition('=')
         if sep and not line.startswith('#') and value != 'n' and line not in got or \
                 value == 'n' and any(g.startswith(name + '=') for g in got):
             raise SystemExit(f'stage 1: the kernel configuration does not take {line}')
-    run(*make, 'scripts_dtc', env=env)
+    run(*make, 'scripts_dtc', env=k_env)
 
     dtb = work / 'phone.dtb'
-    if args.dtb:
-        shutil.copyfile(args.dtb, dtb)
+    if options.get('custom_dtb'):
+        shutil.copyfile(work / 'custom.dtb', dtb)
     else:
         boards = source / 'arch/arm64/boot/dts/qcom'
         with (work / 'phone.dts').open('wb') as out:
             run('cpp', '-nostdinc', '-undef', '-D__DTS__', '-x', 'assembler-with-cpp', '-I', boards, '-I', boards.parent,
-                '-I', source / 'include', HERE / 'dodge-ram-linux.dts', stdout=out)
+                '-I', source / 'include', here / 'dodge-ram-linux.dts', stdout=out)
         run(obj / 'scripts/dtc/dtc', '-q', '-I', 'dts', '-O', 'dtb', '-o', dtb, work / 'phone.dts')
+
+    # 2. Stage 1 userspace helpers (kexec, handoff, watchdog.ko).
+    static_flags = f'--sysroot={build_sysroot} -O2'
     fdt = source / 'scripts/dtc/libfdt'
-    run(CROSS + 'gcc', '-O2', '-Wall', '-static', '-s', '-I', fdt, '-o', work / 'handoff', HERE / 'stage1/handoff.c',
-        *sorted(fdt.glob('fdt*.c')))
+    run(CROSS + 'gcc', *static_flags.split(), '-Wall', '-static', '-s', '-I', fdt, '-o', work / 'handoff',
+        here / 'stage1/handoff.c', *sorted(fdt.glob('fdt*.c')))
 
-    module = work / 'watchdog'
-    shutil.rmtree(module, ignore_errors=True)
-    shutil.copytree(HERE / 'stage1/watchdog', module)
-    run(*make, 'modules_prepare', env=env)
-    run(*make, f'M={module}', 'KBUILD_MODPOST_WARN=1', 'modules', env=env)
+    kexec_dir = work / 'kexec-tools-2.0.32'
+    if not (kexec_dir / 'build/sbin/kexec').exists():
+        with tarfile.open(work / 'inputs' / options['kexec_filename']) as archive:
+            archive.extractall(work, filter='data')
+        run('./configure', f'--host={CROSS[:-1]}', '--without-zlib', '--without-lzma', '--without-xen',
+            f'CC={CROSS}gcc --sysroot={build_sysroot}',
+            'CFLAGS=-O2', 'LDFLAGS=-static', cwd=kexec_dir, stdout=subprocess.DEVNULL)
+        run('make', f'-j{jobs}', 'build/sbin/kexec', cwd=kexec_dir, stdout=subprocess.DEVNULL)
+        run(CROSS + 'strip', kexec_dir / 'build/sbin/kexec')
 
-    # The released kernel's module that tells who the SoC is, for the installer's sensor pack.
-    modules = work / 'modules'
-    if not (modules / 'release').exists() or (modules / 'release').read_text().strip().encode() not in image:
-        environment['kernel_modules'](tools, inputs, image, source, modules, args.jobs)
+    wd_mod = work / 'watchdog'
+    shutil.rmtree(wd_mod, ignore_errors=True)
+    shutil.copytree(here / 'stage1/watchdog', wd_mod)
+    run(*make, 'modules_prepare', env=k_env)
+    run(*make, f'M={wd_mod}', 'KBUILD_MODPOST_WARN=1', 'modules', env=k_env)
 
-    # Stage 2's files.
+    # 3. Stage 2 rootfs: reuse core tools/installer-build's populate_rootfs() and layer board-specific pieces.
     root = work / 'stage2'
     shutil.rmtree(root, ignore_errors=True)
-    programs(root, busybox, STAGE2_APPLETS)
-    for name in 'proc sys dev run tmp etc'.split():
-        (root / name).mkdir()
-    install(HERE / 'init', root / 'init')
-    install(HERE / 'board', root / 'etc/board', 0o644)
-    install(HERE / 'ram-exec', root / 'bin/ram-exec')
-    install(modules / 'socinfo.ko', root / 'lib/modules/socinfo.ko', 0o644)
-    libraries(packages, packages / 'sbin/sgdisk', root / 'lib')
-    install(packages / 'sbin/sgdisk', root / 'bin/sgdisk')
-    python = packages / 'usr/lib/python3.12'
-    shutil.copytree(python, root / 'usr/lib/python3.12', symlinks=True,
-                    ignore=shutil.ignore_patterns('__pycache__', 'lib-dynload', *environment['STDLIB_DROP']))
-    for name in PYTHON_MODULES:
-        install(python / f'lib-dynload/{name}.cpython-312-aarch64-linux-gnu.so',
-                root / f'usr/lib/python3.12/lib-dynload/{name}.cpython-312-aarch64-linux-gnu.so')
-    libraries(packages, packages / 'usr/bin/python3.12', root / 'lib')
-    install(packages / 'usr/bin/python3.12', root / 'usr/bin/python3.12')
-    (root / 'bin/python3').symlink_to('../usr/bin/python3.12')
-    for name in SOURCES:
-        install(core / name, root / 'opt/erhai/src' / name, 0o644)
-    for path in BOARD.glob('*.*'):
-        install(path, root / 'opt/erhai/board' / path.name, 0o644)
-    for source_name, name in (('server', 'installer-server'), ('installer-mark', 'installer-mark'), ('device', 'installer-device')):
-        install(core / 'boot/installer' / source_name, root / 'bin' / name)
-    config = hook['load_board_config'](BOARD / 'board.toml')
-    header = base64.b64encode(bytes([config['sdam_header_value']])).decode()
+    ib['populate_rootfs'](
+        work, root, options,
+        extra_applets=('od',),
+        skip_applets=('reboot', 'poweroff'),
+        init_source=here / 'init',
+    )
+    (root / 'opt/erhai/src/.commit').write_text(options['core_revision'] + '\n')
+    for rel in options['board_sources']:
+        target = root / 'opt/erhai/board-repo' / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(op13 / rel, target)
+    (root / 'opt/erhai/board-repo/.commit').write_text(options['revision'] + '\n')
+    install_file(here / 'board', root / 'etc/board', 0o644)
+    install_file(here / 'reboot', root / 'bin/reboot')
+    (root / 'bin/poweroff').symlink_to('reboot')
+
+    board_cfg = tomllib.loads((op13 / 'board/board.toml').read_text())
+    version = identity['version']()
+    (root / 'opt/erhai/release.json').write_text(json.dumps(dict(
+        version=version,
+        macos=runpy.run_path(str(core / 'image/macos_release.py'))['release']()['macos'],
+        assets=f'{options["release_base"]}/v{version}',
+        product_zh=board_cfg['project']['product_zh'],
+        product_en=board_cfg['adt']['product']['string']['product-name'],
+        repo='github.com/yzddmr6/' + board_cfg['project']['name'],
+    ), ensure_ascii=False) + '\n')
+
+    stage0 = hook['load_board_config'](op13 / 'board/board.toml')
+    inst_cfg = board_cfg['installer']
+    sdam_header_b64 = base64.b64encode(bytes([stage0['sdam_header_value']])).decode('ascii')
+    seconds = options['session_seconds']
     (root / 'etc/installer-board').write_text(
-        f'DISK={tomllib.loads((BOARD / "board.toml").read_text())["installer"]["disk"]}\n'
-        f'SDAM_OF_SUFFIX={config["sdam_of_suffix"]}\nSDAM_HEADER_OFFSET={config["sdam_header_offset"]}\n'
-        f'SDAM_HEADER_B64={header}\nSDAM_OFFSET={config["sdam_offset"]}\n'
-        + runpy.run_path(str(core / 'tools/installer/layout.py'))['names']())
-    run(CROSS + 'gcc', '-nostdlib', '-static', '-s', '-o', root / 'bin/reboot-bootloader',
-        core / 'boot/installer/reboot-bootloader.S')
-    for notice in packages.glob('usr/share/doc/*/copyright'):
-        install(notice, root / 'usr/share/doc' / notice.parent.name / 'copyright', 0o644)
-    environment['newc'](root, work / 'stage2.cpio')
-    data = subprocess.run(['xz', '-9', '--check=crc32', '-c', work / 'stage2.cpio'], check=True, stdout=subprocess.PIPE).stdout
-    # Stage 1 appends an archive, which must start on a multiple of four.
-    (work / 'initramfs.img').write_bytes(data + bytes(-len(data) % 4))
+        f'DISK={inst_cfg["disk"]}\nUSB_VENDOR={inst_cfg["usb_vendor"]}\nUSB_PRODUCT={inst_cfg["usb_product"]}\n'
+        f'SDAM_OF_SUFFIX={stage0["sdam_of_suffix"]}\nSDAM_HEADER_OFFSET={stage0["sdam_header_offset"]}\n'
+        f'SDAM_HEADER_B64={sdam_header_b64}\nSDAM_OFFSET={stage0["sdam_offset"]}\nSESSION_SECONDS={seconds}\n'
+        + layout_mod['names']())
 
-    # Stage 1's, all under one directory: the bootloader hands Android's ramdisk to the same kernel.
-    root = work / 'stage1'
-    shutil.rmtree(root, ignore_errors=True)
-    home = root / 'ram-linux'
-    programs(home, busybox, STAGE1_APPLETS)
-    install(HERE / 'stage1/init', home / 'init')
-    install(HERE / 'board', home / 'board', 0o644)
-    install(work / 'handoff', home / 'bin/handoff')
-    install(kexec / 'build/sbin/kexec', home / 'bin/kexec')
-    install(dtb, home / 'phone.dtb', 0o644)
-    install(module / 'watchdog.ko', home / 'watchdog.ko', 0o644)
-    install(work / 'initramfs.img', home / 'initramfs.img', 0o644)
-    (home / 'cmdline').write_text(f'{CMDLINE} {args.append}'.strip() + '\n')
-    (home / 'Image.gz').write_bytes(gzip.compress(image, 9, mtime=0))
-    environment['newc'](root, ramdisk)
+    kernel = (work / 'Image').read_bytes()
+    dtb_bytes = dtb.read_bytes()
+    (root / 'etc/erhai-installer.json').write_text(json.dumps(dict(
+        version=version,
+        url=f'{options["release_base"]}/v{version}/installer.img',
+        kernel_sha256=hashlib.sha256(kernel).hexdigest(),
+        dtb_sha256=hashlib.sha256(dtb_bytes).hexdigest(),
+        kernel_release=(work / 'modules/release').read_text().strip(),
+    ), indent=2) + '\n')
 
-    run(*make, 'Image', env=env)
-    kernel = (obj / 'arch/arm64/boot/Image').read_bytes()
-    result = boot_image(gzip.compress(kernel, 9, mtime=0))
-    hook['seal_boot_image'](result, config['boot_bytes'], None, core / 'tools/build-support/avbtool.py', work / 'ram-linux.img')
-    print(f'{work / "ram-linux.img"}: {len(result) / 2**20:.1f} MiB')
+    # Verify every binary, shared library, script, Python import, firmware manifest, and mkfs.fat under qemu-aarch64-static.
+    ib['runnable'](root)
+    ib['smoke'](root, work / 'tools/usr/bin/qemu-aarch64-static', work / 'smoke-pycache', options['jobs'],
+                board_dir='/opt/erhai/board-repo/board')
+
+    ib['newc'](root, work / 'stage2.cpio')
+    initramfs_raw = lzma.compress((work / 'stage2.cpio').read_bytes(), format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32,
+                                  preset=9 | lzma.PRESET_EXTREME)
+    (work / 'stage2.cpio').unlink()
+    # Stage 1 appends a second cpio archive, which must start on a multiple of four.
+    initramfs = initramfs_raw + bytes(-len(initramfs_raw) % 4)
+    (work / 'initramfs.img').write_bytes(initramfs)
+    (work / 'initramfs.list').write_text('\n'.join(str(p.relative_to(root)) for p in sorted(root.rglob('*'))) + '\n')
+    initramfs_sha = hashlib.sha256(initramfs).hexdigest()
+    cmdline = f'{CMDLINE} erhai.initrd_sha256={initramfs_sha} {options.get("append", "")}'.strip()
+
+    # 4. Stage 1 embedded initramfs & Stage 1 kernel -> v4 boot image sealed to boot_a (96 MiB).
+    s1_root = work / 'stage1'
+    shutil.rmtree(s1_root, ignore_errors=True)
+    home = s1_root / 'ram-linux'
+    programs(home, sysroot / 'usr/bin/busybox', STAGE1_APPLETS)
+    install_file(here / 'stage1/init', home / 'init')
+    install_file(here / 'board', home / 'board', 0o644)
+    install_file(work / 'handoff', home / 'bin/handoff')
+    install_file(kexec_dir / 'build/sbin/kexec', home / 'bin/kexec')
+    install_file(dtb, home / 'phone.dtb', 0o644)
+    install_file(wd_mod / 'watchdog.ko', home / 'watchdog.ko', 0o644)
+    install_file(work / 'initramfs.img', home / 'initramfs.img', 0o644)
+    (home / 'cmdline').write_text(cmdline + '\n')
+    kernel_gz = gzip.compress(kernel, 9, mtime=0)
+    (home / 'Image.gz').write_bytes(kernel_gz)
+    ib['newc'](s1_root, ramdisk)
+
+    run(*make, 'Image', env=k_env)
+    s1_kernel = (obj / 'arch/arm64/boot/Image').read_bytes()
+    payload = boot_image(gzip.compress(s1_kernel, 9, mtime=0))
+    sealed = work / 'installer.img'
+    hook['seal_boot_image'](payload, stage0['boot_bytes'], None, core / 'tools/build-support/avbtool.py', sealed)
+
+    esp = work / 'esp'
+    shutil.rmtree(esp, ignore_errors=True)
+    esp.mkdir()
+    (esp / 'Image').write_bytes(kernel)
+    (esp / 'initramfs.img').write_bytes(initramfs)
+    (esp / 'erhai.dtb').write_bytes(dtb_bytes)
+    (esp / 'cmdline').write_text(cmdline + '\n')
+
+    output = dict(
+        kernel_sha256=hashlib.sha256(kernel).hexdigest(),
+        kernel_gz_bytes=len(kernel_gz),
+        dtb_bytes=len(dtb_bytes),
+        initramfs_bytes=len(initramfs),
+        initramfs_sha256=initramfs_sha,
+        payload_bytes=len(payload),
+        payload_sha256=hashlib.sha256(payload).hexdigest(),
+        image_bytes=sealed.stat().st_size,
+        boot_bytes_free=stage0['boot_bytes'] - len(payload),
+        session_seconds=seconds,
+        cmdline=cmdline,
+    )
+    (work / 'build.json').write_text(json.dumps(output, indent=2) + '\n')
+    print(json.dumps(output, indent=2))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--core', type=Path, required=True, help='a checkout of onepluspad-2pro-macos')
+    p.add_argument('--inputs', type=Path, required=True, help='directory with (or for) the pinned downloads')
+    p.add_argument('--work', type=Path, required=True, help='build directory; receives installer.img, ram-linux.img and esp/')
+    p.add_argument('--jobs', type=int, default=max(1, min(int(os.environ.get('ERHAI_BUILD_JOBS') or 8), os.cpu_count() or 1)))
+    p.add_argument('--session-seconds', type=int, default=900)
+    p.add_argument('--prebuilt-sums', type=Path, help="this release's PREBUILT-SHA256SUMS, for /opt/erhai/prebuilt.sha256")
+    p.add_argument('--release-base', metavar='URL', help='release asset URL base (URL/vVERSION/NAME) instead of GitHub Releases')
+    p.add_argument('--dtb', type=Path, help='test: this device tree instead of dodge-ram-linux.dts')
+    p.add_argument('--append', default='', help='test: more arguments for the second kernel')
+    args = p.parse_args()
+    if args.session_seconds <= 0:
+        p.error('--session-seconds must be positive')
+
+    core, work, inputs = (d.resolve() for d in (args.core, args.work, args.inputs))
+    for d in (work, inputs):
+        d.mkdir(parents=True, exist_ok=True)
+    os.environ['BOARD_DIR'] = str(BOARD)
+    tools = runpy.run_path(str(core / 'tools/build'))
+    ib = runpy.run_path(str(core / 'tools/installer-build'))
+    identity = runpy.run_path(str(core / 'tools/project_identity.py'))
+    lock = tomllib.loads((core / 'pins/installer.lock.toml').read_text())
+    linux_pin = tools['PIN']['linux_boot']
+    source = work / 'linux'
+    tools['checkout']('linux-sm8750', dict(url=linux_pin['source'], commit=linux_pin['commit']), inputs, source)
+
+    apfs_lock = tomllib.loads((core / 'pins/image-tools.lock.toml').read_text())
+    for key, env_name in (('linux-apfs-rw', 'LINUX_APFS_RW_ARCHIVE'), ('apfsprogs', 'APFSPROGS_ARCHIVE')):
+        archive = inputs / f'{key}-{apfs_lock[key]["commit"][:8]}.tar.gz'
+        if archive.is_file():
+            os.environ.setdefault(env_name, str(archive))
+    apfs_tools_lib = runpy.run_path(str(core / 'image/apfs_vm.py'))['Tools'](work)
+    apfs = apfs_tools_lib.source('linux-apfs-rw')
+    apfsprogs = apfs_tools_lib.source('apfsprogs')
+
+    # Build arm64 static erhai-installer-ui (reused across rebuilds in work/ui).
+    run(core / 'boot/installer/ui/build', '--inputs', inputs, work / 'ui')
+
+    kexec_pin = tomllib.loads((HERE / 'inputs.toml').read_text())['kexec']
+    with tempfile.TemporaryDirectory(dir=work, prefix='.installer-') as tmp:
+        stage = Path(tmp)
+        (stage / 'inputs').mkdir()
+        for pin in lock['deb'] + lock['build'] + lock['tool'] + lock['kernel_tool']:
+            tools['stage_file'](pin, inputs, stage / 'inputs' / pin['filename'])
+        tools['stage_file'](kexec_pin, inputs, stage / 'inputs' / kexec_pin['filename'])
+
+        linux = tools['linux_release'](inputs, stage / 'inputs')
+        (stage / 'Image').write_bytes(linux['kernel'])
+        # Only WCN7860 Wi-Fi firmware from the v1.0.2 setup ramdisk; board calibration and regdb are OnePlus 13's own.
+        ram_fw = stage / 'ramdisk-fw'
+        ib['read_newc'](linux['ramdisk'], 'lib/firmware/ath12k/WCN7860/hw2.0/', ram_fw)
+        fw_dir = stage / 'firmware/ath12k/WCN7860/hw2.0'
+        fw_dir.mkdir(parents=True)
+        for name in ATH12K_FROM_RAMDISK:
+            shutil.copyfile(ram_fw / name, fw_dir / name)
+        shutil.copyfile(OP13 / 'firmware/WCN7860/bdwlan.elf', fw_dir / 'board.bin')
+        shutil.copyfile(OP13 / 'firmware/WCN7860/regdb.bin', fw_dir / 'regdb.bin')
+        shutil.rmtree(ram_fw)
+
+        shutil.copytree(apfs, stage / 'linux-apfs-rw', ignore=shutil.ignore_patterns('.git', '.pinned'))
+        shutil.copytree(apfsprogs, stage / 'apfsprogs', ignore=shutil.ignore_patterns('.git', '.pinned'))
+        (stage / 'apfsprogs.commit').write_text(apfs_lock['apfsprogs']['commit'][:8] + '\n')
+        run('patch', '-s', '-p1', '-d', stage / 'linux-apfs-rw', '-i',
+            core / 'boot/installer/patches/linux-apfs-rw-linux-7.4.patch')
+        (stage / 'linux-apfs-rw/version.h').write_text(f'#define GIT_COMMIT "{apfs_lock["linux-apfs-rw"]["commit"][:8]}"\n')
+
+        # Out-of-tree Synaptics S3910 touch driver module built against Image's IKCONFIG, sharing drivers/touch/tcm_v1.h.
+        touch_stage = stage / 'extra-modules/s3910_touch'
+        shutil.copytree(HERE / 'touch', touch_stage, ignore=shutil.ignore_patterns('test_*'))
+        shutil.copyfile(OP13 / 'drivers/touch/tcm_v1.h', touch_stage / 'tcm_v1.h')
+
+        (stage / 'ui').mkdir()
+        for name in ('erhai-installer-ui', 'NotoSansCJKsc-Regular.otf', 'licenses'):
+            (shutil.copytree if name == 'licenses' else shutil.copy2)(work / 'ui' / name, stage / 'ui' / name)
+        if args.prebuilt_sums:
+            shutil.copyfile(args.prebuilt_sums.resolve(), stage / 'prebuilt.sha256')
+        if args.dtb:
+            shutil.copyfile(args.dtb.resolve(), stage / 'custom.dtb')
+
+        core_sources = [p.relative_to(core).as_posix() for p in ib['source_files']()
+                        if not p.relative_to(core).as_posix().startswith('firmware/vendor/erhai/')]
+        board_sources = [p.relative_to(OP13).as_posix() for p in collect_board_sources(core)]
+        core_rev = subprocess.check_output(['git', '-C', core, 'rev-parse', '--short=12', 'HEAD'], text=True).strip()
+        jobs = tools['build_jobs'](args.jobs)
+        (stage / 'options.json').write_text(json.dumps(dict(
+            session_seconds=args.session_seconds,
+            jobs=int(jobs),
+            revision=identity['revision'](),
+            core_revision=core_rev,
+            sources=core_sources,
+            board_sources=board_sources,
+            release_base=args.release_base or identity['RELEASES'],
+            kexec_filename=kexec_pin['filename'],
+            append=args.append,
+            custom_dtb=bool(args.dtb),
+        )))
+
+        image = tools['container_image'](inputs, stage)
+        script = ('import runpy; from pathlib import Path; work = Path("/work"); '
+                  'ib = runpy.run_path("/project/tools/installer-build"); '
+                  'ib["extract_sysroot"](work); ib["modules"](work); '
+                  'dodge = runpy.run_path("/op13/boot/ram-linux/build"); '
+                  'dodge["native_dodge"](work)')
+        run('docker', 'run', '--rm', '--network=none', '--platform=linux/amd64',
+            '--memory=14g', '--memory-swap=20g', '--cpus', jobs, '--user', f'{os.getuid()}:{os.getgid()}',
+            '-v', f'{core}:/project:ro', '-v', f'{OP13}:/op13:ro', '-v', f'{stage}:/work', '-v', f'{source}:/work/linux:ro',
+            '-e', 'PYTHONDONTWRITEBYTECODE=1', '-e', 'HOME=/work',
+            '-e', 'PATH=/usr/lib/llvm-21/bin:/usr/local/bin:/usr/bin:/bin',
+            image, 'python3', '-c', script)
+
+        (stage / 'installer.img').replace(work / 'installer.img')
+        shutil.copyfile(work / 'installer.img', work / 'ram-linux.img')
+        (stage / 'build.json').replace(work / 'build.json')
+        (stage / 'initramfs.list').replace(work / 'initramfs.list')
+        shutil.rmtree(work / 'esp', ignore_errors=True)
+        (stage / 'esp').replace(work / 'esp')
+    print(f'{work / "installer.img"}: {(work / "installer.img").stat().st_size / 2**20:.1f} MiB')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+obj-m += s3910_touch.o
+ccflags-y += -I$(src) -I$(src)/../../../drivers/touch

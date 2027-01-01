@@ -30,13 +30,21 @@ drivers/touch/tests/run.sh "$OUT"
 '''
 
 [[test]]
+name = "ram-linux-tcm-v1"
+paths = ["drivers/touch/tcm_v1.h", "boot/ram-linux/touch/"]
+run = '''
+cc -std=c11 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -Idrivers/touch boot/ram-linux/touch/test_tcm_v1.c -o "$OUT/test_tcm_v1"
+"$OUT/test_tcm_v1"
+'''
+
+[[test]]
 name = "slider"
 paths = ["drivers/slider/"]
 run = "drivers/slider/tests/run.sh"
 
 [[test]]
 name = "tools"
-paths = ["tools/", "tests/test_tools.py", "board/board.toml", "pins/", "VERSION"]
+paths = ["tools/", "boot/ram-linux/build", "tests/test_tools.py", "board/board.toml", "pins/", "VERSION"]
 needs = ["CORE"]
 run = '''
 git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"
@@ -51,3 +59,8 @@ run = '''
 git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"
 BOARD_DIR="$PWD/board" python3 "$OUT/tests/build/test_vendor_firmware.py"
 '''
+
+[[test]]
+name = "ram-linux-reboot"
+paths = ["boot/ram-linux/reboot", "tests/test_reboot.py"]
+run = "python3 tests/test_reboot.py"
