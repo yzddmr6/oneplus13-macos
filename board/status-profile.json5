@@ -27,7 +27,7 @@
     gpu_irq: { sysctl: "machdep.sm8750_gpu_irq_active" },
     gpu_temp: { iokit: "Sm8750Thermal", key: "gpu-temp-deci-c", scale: 0.1 },
     skin_temp: { iokit: "Sm8750Thermal", key: "skin-mC", scale: 0.001 },
-    refresh_rate: { iokit: "Sm8750Dpu", key: "sm8750-dpu-refresh-hz" },
+    refresh_rate: { iokit: "Sm8750Dpu", key: "sm8750-dpu-refresh-mhz", scale: 0.001 },
     brightness: { iokit: "Sm8750DcsBacklight", key: "IODisplayParameters/brightness" },
     // The Wi-Fi driver is an Ethernet controller to macOS; the USB network is the device-mode NCM function.
     network_classes: { Sm8750WifiEthernet: "wifi", Sm8750Wifi80211: "wifi", Sm8750UsbNet: "usb" },
@@ -71,7 +71,6 @@
     request: "request-next",
     pending: "pending-next",
     cancel_value: "none",
-    fallback: "on-previous",
     targets: [
       { id: "android", label: "Android", present: "have-android", symbol: "power.circle" },
       { id: "fastboot", label: "Fastboot", symbol: "wrench.and.screwdriver" },
