@@ -57,6 +57,13 @@ class Tools(unittest.TestCase):
             script['main']()
         return commands
 
+    def test_the_environment_has_what_the_installer_runs_in_it(self):
+        sources = re.search(r"^SOURCES = \((.*?)\)$", (REPO / 'boot/ram-linux/build').read_text(), re.S | re.M)[1]
+        runs = {name for file in ('boot/installer/device', 'tools/installer/boot_slot.py')
+                for name in re.findall(r'/opt/erhai/src/([\w./-]+)', (SHARED / file).read_text())}
+        self.assertTrue(runs)
+        self.assertLessEqual(runs, set(re.findall(r"'([^']+)'", sources)))
+
     def size(self, *args):
         command = self.build('--bundle', '--prebuilt', 'auto', *args)[-1]
         self.assertEqual(command[command.index('--layout') + 1], 'android-macos')

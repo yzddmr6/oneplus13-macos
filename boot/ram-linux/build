@@ -33,9 +33,10 @@ CMDLINE = (f'rdinit=/init {INSTALLER} console=tty0 panic=10 softlockup_panic=1 '
            'clk_ignore_unused pd_ignore_unused')
 PACKAGES = ('busybox-static', 'gdisk', 'libc6', 'libexpat1', 'libgcc-s1', 'libpopt0', 'libpython3.12-minimal',
             'libpython3.12-stdlib', 'libstdc++6', 'libuuid1', 'python3.12-minimal', 'zlib1g')
-# What runs tools/installer/boot_slot.py and slots.py, at the paths of the shared code.
+# What the shared code's boot/installer/device and tools/installer/boot_slot.py run, at the paths of the shared code.
 SOURCES = ('tools/board.py', 'tools/installer/boot_slot.py', 'tools/installer/slots.py', 'tools/installer/layout.py',
-           'tools/installer/transport.py', 'tools/installer/sparse.py', 'tools/build-support/avbtool.py', 'boot/menu/config.py')
+           'tools/installer/gpt_write.py', 'tools/installer/transport.py', 'tools/installer/sparse.py',
+           'tools/build-support/avbtool.py', 'boot/menu/config.py')
 PYTHON_MODULES = ('mmap', 'termios')   # of those in lib-dynload
 STAGE1_APPLETS = 'sh mount mkdir cat tr cp find cpio gunzip dmesg insmod sleep reboot'
 STAGE2_APPLETS = ('sh awk base64 basename blockdev cat chmod cmp cp cpio cut date dd df dirname dmesg du echo env false find free '
