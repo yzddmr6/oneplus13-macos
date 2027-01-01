@@ -801,10 +801,12 @@ lid_enabled = true
 [camera]
 chips = ["Imx615.h"]             # drivers/camera
 
-[camera.rails]                   # cmd-db name = [SPMI SID, LDO number, minimum millivolts]; ldom is the PM8010
-ldom3 = [12, 3, 2900]
-ldom5 = [12, 5, 1800]
-ldom1 = [12, 1, 1100]
+# cmd-db name = [SPMI SID, LDO number, millivolts to ask for, highest millivolts to accept]; ldom is the PM8010, its highest from the
+# stock overlay's regulator-max-microvolt. A PHY's rail also feeds other PHYs, whose requests are theirs to make: it has no fourth.
+[camera.rails]
+ldom3 = [12, 3, 2900, 2900]
+ldom5 = [12, 5, 1800, 1800]
+ldom1 = [12, 1, 1100, 1100]
 ldoi3 = [8, 3, 880]
 ldog3 = [6, 3, 1200]
 
