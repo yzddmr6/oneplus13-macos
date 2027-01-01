@@ -83,6 +83,10 @@ def main():
     kind.add_argument('--bundle', action='store_true', help='the installation')
     kind.add_argument('--desktop', action='store_true', help='the whole system and its system disk')
     kind.add_argument('--dist', type=Path, metavar='DIR', help='the files of a release')
+    kind.add_argument('--installer', action='store_true', help='build the on-device installer environment (installer.img + esp/)')
+    parser.add_argument('--prebuilt-sums', type=Path, help='with --installer: PREBUILT-SHA256SUMS to bake into installer.img')
+    parser.add_argument('--release-base', metavar='URL', help='with --installer: release asset URL base instead of GitHub Releases')
+    parser.add_argument('--jobs', type=int, help='with --installer: parallel build jobs')
     parser.add_argument('--prebuilt', metavar='DIR|URL|auto',
                         help='with --bundle: take what is compiled from the files of a release; auto downloads that of VERSION')
     parser.add_argument('--recipe', type=Path, help='with --bundle or --desktop: a TOML file with your account, language and region')
@@ -104,8 +108,10 @@ def main():
     parser.add_argument('--boot-arg', action='append', default=[], metavar='NAME[=VALUE]',
                         help='of an image: add or replace a kernel boot argument')
     args = parser.parse_args()
-    if args.boot_arg and (args.bundle or args.dist):
+    if args.boot_arg and (args.bundle or args.dist or args.installer):
         parser.error('--boot-arg is for the images')
+    if not args.installer and (args.prebuilt_sums or args.release_base or args.jobs is not None):
+        parser.error('--prebuilt-sums, --release-base and --jobs are for --installer')
     if not args.bundle and (args.development or args.update_only or args.prebuilt is not None):
         parser.error('--development, --update-only and --prebuilt are for --bundle')
     sized = args.bundle or args.desktop
@@ -122,13 +128,28 @@ def main():
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     build = [sys.executable, core / 'tools/build', '--board-dir', BOARD, '--inputs', inputs, '--output', output]
     options = [*phone_size(core, args), *(['--recipe', args.recipe.resolve()] if args.recipe else [])] if sized else []
-    if args.prebuilt is None and (args.bundle or args.dist):
+    if args.installer:
+        linux = output / 'ram-linux'
+        run(sys.executable, REPO / 'boot/ram-linux/build', '--core', core, '--inputs', inputs, '--work', linux,
+            *(['--prebuilt-sums', args.prebuilt_sums.resolve()] if args.prebuilt_sums else []),
+            *(['--release-base', args.release_base] if args.release_base else []),
+            *(['--jobs', str(args.jobs)] if args.jobs is not None else []), env=env)
+        return
+    if args.dist:
+        dist = args.dist.resolve()
+        linux = output / 'ram-linux'
+        # Pass 1 packs the deterministic prebuilt archives and PREBUILT-SHA256SUMS (passing an installer image so
+        # core tools/build accepts an external board); pass 2 bakes those digests into installer.img and refreshes dist/.
+        run(sys.executable, REPO / 'boot/ram-linux/build', '--core', core, '--inputs', inputs, '--work', linux, env=env)
+        run(*build, 'prebuilt', '--installer-image', linux / 'ram-linux.img', '--dist', dist, env=env)
+        run(sys.executable, REPO / 'boot/ram-linux/build', '--core', core, '--inputs', inputs, '--work', linux,
+            '--prebuilt-sums', dist / 'PREBUILT-SHA256SUMS', env=env)
+        run(*build, 'prebuilt', '--installer-image', linux / 'ram-linux.img', '--dist', dist, env=env)
+        return
+    if args.prebuilt is None and args.bundle:
         linux = output / 'ram-linux'
         run(sys.executable, REPO / 'boot/ram-linux/build', '--core', core, '--inputs', inputs, '--work', linux, env=env)
         environment = ['--installer-image', linux / 'ram-linux.img']
-    if args.dist:
-        run(*build, 'prebuilt', *environment, '--dist', args.dist.resolve(), env=env)
-        return
     if args.bundle:
         # tools/install installs with the code the bundle was built with.
         (output / 'shared-code').unlink(missing_ok=True)

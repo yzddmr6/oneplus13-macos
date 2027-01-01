@@ -44,7 +44,7 @@ run = "drivers/slider/tests/run.sh"
 
 [[test]]
 name = "tools"
-paths = ["tools/", "tests/test_tools.py", "board/board.toml", "pins/", "VERSION"]
+paths = ["tools/", "boot/ram-linux/build", "tests/test_tools.py", "board/board.toml", "pins/", "VERSION"]
 needs = ["CORE"]
 run = '''
 git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"

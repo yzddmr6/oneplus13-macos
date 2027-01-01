@@ -1,8 +1,0 @@
-#!/bin/sh
-# SPDX-License-Identifier: BSD-2-Clause-Patent
-# The network channel: standard input and output are the connection.
-installer-mark
-: >/run/installer-host
-IFS= read -r command
-/bin/sh -c "$command" 2>&1
-installer-mark

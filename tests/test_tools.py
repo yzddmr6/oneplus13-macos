@@ -58,11 +58,15 @@ class Tools(unittest.TestCase):
         return commands
 
     def test_the_environment_has_what_the_installer_runs_in_it(self):
-        sources = re.search(r"^SOURCES = \((.*?)\)$", (REPO / 'boot/ram-linux/build').read_text(), re.S | re.M)[1]
+        build_script = (REPO / 'boot/ram-linux/build').read_text()
+        self.assertIn("ib['populate_rootfs'](", build_script)
+        sources_text = re.search(r"^SOURCES = \((.*?)\)$", (SHARED / 'tools/installer-build').read_text(), re.S | re.M)[1]
+        sources = set(re.findall(r"'([^']+)'", sources_text))
         runs = {name for file in ('boot/installer/device', 'tools/installer/boot_slot.py')
                 for name in re.findall(r'/opt/erhai/src/([\w./-]+)', (SHARED / file).read_text())}
         self.assertTrue(runs)
-        self.assertLessEqual(runs, set(re.findall(r"'([^']+)'", sources)))
+        missing = [r for r in runs if r not in sources and not any(r.startswith(s + '/') for s in sources)]
+        self.assertEqual(missing, [])
 
     def size(self, *args):
         command = self.build('--bundle', '--prebuilt', 'auto', *args)[-1]
@@ -98,10 +102,25 @@ class Tools(unittest.TestCase):
 
     def test_a_release_needs_no_phone(self):
         self.connect()
-        environment, dist = self.build('--dist', self.root / 'dist')
+        env1, dist1, env2, dist2 = self.build('--dist', self.root / 'dist')
+        expected_dist = f'prebuilt --installer-image {self.root / "out/ram-linux/ram-linux.img"} --dist {self.root / "dist"}'
+        self.assertEqual(env1[0], str(REPO / 'boot/ram-linux/build'))
+        self.assertNotIn('--prebuilt-sums', env1)
+        self.assertEqual(dist1[0], str(SHARED / 'tools/build'))
+        self.assertIn(expected_dist, ' '.join(dist1))
+        self.assertEqual(env2[0], str(REPO / 'boot/ram-linux/build'))
+        self.assertIn(f'--prebuilt-sums {self.root / "dist/PREBUILT-SHA256SUMS"}', ' '.join(env2))
+        self.assertEqual(dist2[0], str(SHARED / 'tools/build'))
+        self.assertIn(expected_dist, ' '.join(dist2))
+
+    def test_installer_builds_standalone(self):
+        self.connect()
+        sums = self.root / 'PREBUILT-SHA256SUMS'
+        [environment] = self.build('--installer', '--prebuilt-sums', sums, '--release-base', 'https://example.test/dl', '--jobs', '4')
         self.assertEqual(environment[0], str(REPO / 'boot/ram-linux/build'))
-        self.assertIn(f'prebuilt --installer-image {self.root / "out/ram-linux/ram-linux.img"} --dist {self.root / "dist"}',
-                      ' '.join(dist))
+        text = ' '.join(environment)
+        for expected in (f'--prebuilt-sums {sums}', '--release-base https://example.test/dl', '--jobs 4'):
+            self.assertIn(expected, text)
 
     def test_options_of_another_kind_are_refused(self):
         for argv in (['--prebuilt', 'auto'], ['--desktop', '--update-only'], ['--dist', 'x', '--android-gib', '20'],

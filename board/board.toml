@@ -620,7 +620,8 @@ macos_gib = 64
 android_gib = 16
 usb_vendor = "0x1d6b"
 usb_product = "0x0104"
-# No layout of this phone has Linux; the core reads the value for every board.
+# No layout of this phone has Linux; the core reads linux_root_gib for every board.
+layouts = ["android-macos", "macos"]
 linux_root_gib = 16
 
 # fdt dodge-ufs.json. An A/B pair may carry its two type GUIDs in either order: fastboot --set-active swaps them.
