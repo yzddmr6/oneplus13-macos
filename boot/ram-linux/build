@@ -41,7 +41,7 @@ PYTHON_MODULES = ('mmap', 'termios')   # of those in lib-dynload
 STAGE1_APPLETS = 'sh mount mkdir cat tr cp find cpio gunzip dmesg insmod sleep reboot'
 STAGE2_APPLETS = ('sh awk base64 basename blockdev cat chmod cmp cp cpio cut date dd df dirname dmesg du echo env false find free '
                   'grep gunzip gzip head hexdump insmod ip kill ln ls lsmod md5sum mkdir mkfifo mktemp mount mountpoint mv nc od pidof '
-                  'printf ps readlink reboot rm sed seq sh sha256sum sleep sort stat strings stty sync tail tar tee test timeout '
+                  'printf ps readlink rm sed seq sh sha256sum sleep sort stat strings stty sync tail tar tee test timeout '
                   'touch tr true udhcpd umount uname uniq uptime watchdog wc xargs xxd')
 
 
@@ -176,6 +176,8 @@ def main():
     install(HERE / 'init', root / 'init')
     install(HERE / 'board', root / 'etc/board', 0o644)
     install(HERE / 'ram-exec', root / 'bin/ram-exec')
+    install(HERE / 'reboot', root / 'bin/reboot')
+    (root / 'bin/poweroff').symlink_to('reboot')
     install(modules / 'socinfo.ko', root / 'lib/modules/socinfo.ko', 0o644)
     libraries(packages, packages / 'sbin/sgdisk', root / 'lib')
     install(packages / 'sbin/sgdisk', root / 'bin/sgdisk')

@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# Clear PMIC SDAM2 (pmk8550_sdam_2, nvram@7100) restart_reason bits [7:1], preserving bit 0
+# (pmk8550.dtsi reboot-reason@48, bits = <1 7>), before a normal reboot or poweroff: stage 1
+# writes REASON_BOOTLOADER there so crashes and watchdogs stop in fastboot, and Linux's
+# drivers/power/reset/reboot-mode.c only writes non-zero modes.
+[ -r /etc/board ] && . /etc/board
+[ -r /etc/installer-board ] && . /etc/installer-board
+if [ -n "${SDAM_OF_SUFFIX:-}" ] && [ -n "${REASON_REGISTER:-}" ]; then
+    off=$((REASON_REGISTER))
+    for d in /sys/bus/nvmem/devices/spmi_sdam*; do
+        [ -e "$d/of_node" ] || continue
+        node=$(readlink -f "$d/of_node" 2>/dev/null) || continue
+        case "$node" in
+            */"$SDAM_OF_SUFFIX") ;;
+            *) continue ;;
+        esac
+        if [ -n "${SDAM_HEADER_OFFSET:-}" ] && [ -n "${SDAM_HEADER_B64:-}" ]; then
+            hdr=$(dd if="$d/nvmem" bs=1 count=1 skip="$SDAM_HEADER_OFFSET" status=none 2>/dev/null | base64 | tr -d '\n')
+            [ "$hdr" = "$SDAM_HEADER_B64" ] || continue
+        fi
+        cur=$(dd if="$d/nvmem" bs=1 count=1 skip="$off" status=none 2>/dev/null | od -An -tu1 | tr -d ' \n')
+        if [ -n "$cur" ]; then
+            if [ "$((cur & 1))" -eq 0 ]; then
+                printf '\000' | dd of="$d/nvmem" bs=1 count=1 seek="$off" conv=notrunc status=none || :
+            else
+                printf '\001' | dd of="$d/nvmem" bs=1 count=1 seek="$off" conv=notrunc status=none || :
+            fi
+        fi
+        break
+    done
+fi
+exec /bin/busybox "${0##*/}" "$@"
