@@ -59,3 +59,8 @@ run = '''
 git -C "$CORE" archive "$(sed -n 's/^commit = "\(.*\)"/\1/p' pins/core.lock.toml)" | tar -xC "$OUT"
 BOARD_DIR="$PWD/board" python3 "$OUT/tests/build/test_vendor_firmware.py"
 '''
+
+[[test]]
+name = "ram-linux-reboot"
+paths = ["boot/ram-linux/reboot", "tests/test_reboot.py"]
+run = "python3 tests/test_reboot.py"
