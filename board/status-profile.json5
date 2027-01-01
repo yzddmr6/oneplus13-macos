@@ -8,6 +8,7 @@
   platform: {
     github: "yzddmr6/oneplus13-macos",
     directory: "/Library/Application Support/oneplus13-macos",
+    upgrade: { en: "docs/INSTALL.en.md#updates", "zh-Hans": "docs/INSTALL.md#升级", "zh-Hant": "docs/INSTALL.md#升级" },
     // The image's LaunchAgent starts the app and upgrades replace it.
     manages_app: true,
   },
@@ -31,6 +32,53 @@
     // The Wi-Fi driver is an Ethernet controller to macOS; the USB network is the device-mode NCM function.
     network_classes: { Sm8750WifiEthernet: "wifi", Sm8750Wifi80211: "wifi", Sm8750UsbNet: "usb" },
     fast_charge: "VOOC",
+  },
+  controls: [
+    {
+      id: "auto-rotate",
+      kind: "preference-toggle",
+      label: { en: "Auto-Rotate", "zh-Hans": "自动旋转", "zh-Hant": "自動旋轉" },
+      symbol: "rotate.right",
+      // sm8750-rotated reads Locked from its domain again on this notification.
+      domain: "org.erhai.sm8750-rotated",
+      key: "Locked",
+      invert: true,
+      notify: "org.erhai.sm8750-rotated.prefs",
+    },
+    {
+      id: "keyboard-on-tap",
+      kind: "preference-toggle",
+      label: { en: "Auto Keyboard", "zh-Hans": "自动弹键盘", "zh-Hant": "自動彈鍵盤" },
+      symbol: "keyboard",
+      domain: "org.erhai.inputmethod.touchkeyboard",
+      key: "IconOnly",
+      invert: true,
+    },
+    {
+      id: "torch",
+      kind: "iokit-level",
+      label: { en: "Flashlight", "zh-Hans": "手电筒", "zh-Hant": "手電筒" },
+      symbol: "flashlight.on.fill",
+      iokit: "Sm8750Torch",
+      set: "sm8750-torch-set",
+      level: "sm8750-torch-ma",
+      // mA in all, in the driver's 20 mA steps up to the LEDs' rating.
+      levels: [100, 300, 600, 1000],
+    },
+  ],
+  boot_switch: {
+    iokit: "ErhaiBootMailbox",
+    request: "request-next",
+    pending: "pending-next",
+    cancel_value: "none",
+    fallback: "on-previous",
+    targets: [
+      { id: "android", label: "Android", present: "have-android", symbol: "power.circle" },
+      { id: "fastboot", label: "Fastboot", symbol: "wrench.and.screwdriver" },
+      // Requests boot-switch can make; named when pending.
+      { id: "macos", label: "macOS", button: false },
+      { id: "menu", label: { en: "Boot Menu", "zh-Hans": "启动菜单", "zh-Hant": "啟動選單" }, button: false },
+    ],
   },
   default_prefs: {},
 }
